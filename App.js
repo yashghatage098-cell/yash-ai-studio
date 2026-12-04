@@ -509,13 +509,7 @@ const ENGINE_JS = `
       var sarvamKey = document.getElementById('sarvamKey').value.trim();
 
       setStatus('⏳ 3D मॉडेल्स तयार होत आहेत...');
-      var loaded = await Promise.all([
-        loadGLTF(THREE, 'hero', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb"),
-        loadGLTF(THREE, 'char2', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/RobotExpressive/RobotExpressive.glb"),
-        loadGLTF(THREE, 'horse', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Horse.glb"),
-        loadGLTF(THREE, 'bird', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Flamingo.glb")
-      ]);
-      var heroGLTF = loaded[0], char2GLTF = loaded[1], horseGLTF = loaded[2], birdGLTF = loaded[3];
+      var heroGLTF = null, char2GLTF = null, horseGLTF = null, birdGLTF = null;
 
       var glCanvas = document.getElementById('glCanvas');
       var subCanvas = document.getElementById('subCanvas');
@@ -595,7 +589,7 @@ const ENGINE_JS = `
         var camera = new THREE.PerspectiveCamera(48, glCanvas.width / glCanvas.height, 0.1, 100);
 
         // Bright Studio 3-Point Lighting so characters always pop clearly
-        var hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.45);
+        var hemiLight = new THREE.HemisphereLight(0xffffff, 0x64748b, 2.2);
         var dirLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
         dirLight.position.set(4, 10, 7);
         var frontFill = new THREE.DirectionalLight(0x93c5fd, 0.85);
@@ -656,10 +650,8 @@ const ENGINE_JS = `
           carObj = build3DCar(THREE, sc.hasPolice);
           scene3D.add(carObj);
         } else {
-          var heroObj = (heroGLTF && heroGLTF.scene) ? heroGLTF.scene.clone() : make3DCharacter(THREE, 0x2563eb, 0x1e3a8a);
-          heroObj.scale.set(1.25, 1.25, 1.25);
-          heroObj.rotation.y = Math.PI;
-          heroObj.position.set(-0.45, 0, 0.4);
+          var heroObj = make3DCharacter(THREE, 0x3b82f6, 0x1e293b);
+          heroObj.position.set(-0.55, 0, 0.5);
           scene3D.add(heroObj);
           if (heroGLTF && heroGLTF.animations && heroGLTF.animations.length > 0) {
             var m1 = new THREE.AnimationMixer(heroObj);
@@ -669,17 +661,10 @@ const ENGINE_JS = `
           }
         }
 
+        var char2 = null;
         if (sc.hasFemale || sc.hasGroup) {
-          var c2Src = (char2GLTF && char2GLTF.scene) ? char2GLTF : heroGLTF;
-          var char2 = (c2Src && c2Src.scene) ? c2Src.scene.clone() : make3DCharacter(THREE, 0xec4899, 0x831843);
-          if (c2Src === char2GLTF) {
-            char2.scale.set(0.45, 0.45, 0.45);
-            char2.rotation.y = 0;
-          } else {
-            char2.scale.set(1.2, 1.2, 1.2);
-            char2.rotation.y = Math.PI;
-          }
-          char2.position.set(0.8, 0, 0.45);
+          char2 = make3DCharacter(THREE, 0xf43f5e, 0x4c0519);
+          char2.position.set(0.75, 0, 0.5);
           scene3D.add(char2);
           if (c2Src && c2Src.animations && c2Src.animations.length > 0) {
             var m2 = new THREE.AnimationMixer(char2);
@@ -700,28 +685,18 @@ const ENGINE_JS = `
           scene3D.add(animalObj);
         }
 
-        if (sc.hasHorse && horseGLTF && horseGLTF.scene) {
-          horseObj = horseGLTF.scene.clone();
-          horseObj.scale.set(0.011, 0.011, 0.011);
-          horseObj.position.set(1.0, 0, 0.5);
+        if (sc.hasHorse) {
+          horseObj = buildClean3DAnimal(THREE, true);
+          horseObj.scale.set(1.45, 1.55, 1.55);
+          horseObj.position.set(1.15, 0, 0.5);
           scene3D.add(horseObj);
-          if (horseGLTF.animations && horseGLTF.animations.length > 0) {
-            var m4 = new THREE.AnimationMixer(horseObj);
-            m4.clipAction(horseGLTF.animations[0]).play();
-            mixers.push(m4);
-          }
         }
 
-        if (sc.hasBirds && birdGLTF && birdGLTF.scene) {
-          birdObj = birdGLTF.scene.clone();
-          birdObj.scale.set(0.016, 0.016, 0.016);
-          birdObj.position.set(0, 2.9, -0.8);
+        if (sc.hasBirds) {
+          birdObj = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+          birdObj.rotation.z = Math.PI / 2;
+          birdObj.position.set(0, 3.0, -0.5);
           scene3D.add(birdObj);
-          if (birdGLTF.animations && birdGLTF.animations.length > 0) {
-            var m5 = new THREE.AnimationMixer(birdObj);
-            m5.clipAction(birdGLTF.animations[0]).play();
-            mixers.push(m5);
-          }
         }
 
         var totalFrames = secPerScene * fps;
@@ -765,6 +740,8 @@ const ENGINE_JS = `
             }
           }
 
+          if (heroObj) { heroObj.position.y = Math.abs(Math.sin(f * 0.15)) * 0.08; heroObj.rotation.y = Math.sin(f * 0.05) * 0.25; }
+          if (char2) { char2.position.y = Math.abs(Math.cos(f * 0.15)) * 0.08; char2.rotation.y = -Math.sin(f * 0.05) * 0.25; }
           if (ghostObj) ghostObj.position.y = 0.4 + Math.sin(f * 0.12) * 0.25;
           if (animalObj) {
             animalObj.position.x = -1.1 + Math.sin(f * 0.07) * 0.75;
