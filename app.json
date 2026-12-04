@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "yash-ai-studio",
+    "name": "YASH AI Studio",
     "slug": "yash-ai-studio",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +15,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "package": "com.yash.aistudio"
     },
     "web": {
       "favicon": "./assets/favicon.png"
