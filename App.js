@@ -21,7 +21,8 @@ const HTML_PAGE = `<!DOCTYPE html>
   .header p { margin: 4px 0 0; font-size: 11px; color: #94a3b8; }
   .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
-  textarea { width: 100%; height: 105px; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px; padding: 10px; font-size: 14px; }
+  textarea, input { width: 100%; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px; padding: 10px; font-size: 13px; }
+  textarea { height: 110px; font-size: 14px; }
   .row { display: flex; gap: 10px; margin-top: 10px; }
   .col { flex: 1; }
   select { width: 100%; padding: 10px; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px; font-size: 13px; }
@@ -32,16 +33,18 @@ const HTML_PAGE = `<!DOCTYPE html>
   .canvas-wrap { display: flex; justify-content: center; margin-top: 10px; }
   canvas { background: #000; border-radius: 12px; border: 1px solid #334155; max-width: 100%; height: auto; }
   .scene-item { background: #1e293b; padding: 8px 10px; border-radius: 8px; font-size: 12px; border-left: 3px solid #38bdf8; margin-top: 8px; }
+  .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; }
 </style>
 </head>
 <body>
   <div class="header">
-    <h1>🎬 YASH AI 3D Cinema Studio</h1>
-    <p>Offline CC0 Rigged 3D Models • Real Rider • Wolf/Horse/Birds • Marathi Voice</p>
+    <h1>🎬 YASH AI Universal 3D Studio</h1>
+    <p>All-Story 3D Worlds • CC0 Rigged Models • Realistic AI Marathi/Hindi Voice</p>
   </div>
   <div class="card">
-    <label>१. तुमची स्टोरी पेस्ट करा (मराठी / हिंदी / English):</label>
-    <textarea id="storyInput" placeholder="उदा. रात्री राहुल बाईकवरून जंगलाच्या रस्त्याने जात होता. अचानक एक काळा कुत्रा आणि घोडा धावत आला आणि आकाशात पक्षी उडू लागले. पुढे जुन्या खोलीत एक साधू बाबा आणि भूत उभं होतं..."></textarea>
+    <label>१. कोणतीही स्टोरी पेस्ट करा (ऐतिहासिक / हॉरर / गाव / शहर / मोटिव्हेशनल):</label>
+    <textarea id="storyInput" placeholder="कोणतीही स्टोरी इथे पेस्ट करा... उदा. स्वराज्याच्या गडावर राजा आपल्या मावळ्यांसोबत उभा होता. दूर जंगलात घोडे धावत होते आणि आकाशात गरुड उडत होते..."></textarea>
+
     <div class="row">
       <div class="col">
         <label>२. व्हिडिओ साईज:</label>
@@ -51,41 +54,50 @@ const HTML_PAGE = `<!DOCTYPE html>
         </select>
       </div>
       <div class="col">
-        <label>३. आवाज (Marathi / Hindi):</label>
+        <label>३. AI आवाज (Marathi / Hindi):</label>
         <select id="voiceSelect">
-          <option value="mr-IN|male">🎙️ शुद्ध मराठी (Male)</option>
-          <option value="mr-IN|female">🎙️ शुद्ध मराठी (Female)</option>
-          <option value="hi-IN|male">🎙️ हिंदी (Male)</option>
-          <option value="hi-IN|female">🎙️ हिंदी (Female)</option>
+          <option value="mr-IN|male">🎙️ AI मराठी (Male)</option>
+          <option value="mr-IN|female">🎙️ AI मराठी (Female)</option>
+          <option value="hi-IN|male">🎙️ AI हिंदी (Male)</option>
+          <option value="hi-IN|female">🎙️ AI हिंदी (Female)</option>
         </select>
       </div>
     </div>
+
     <div class="row">
       <div class="col">
-        <label>४. 3D कॅमेरा मूव्हमेंट:</label>
+        <label>४. प्रति सीन वेळ:</label>
+        <select id="secSelect">
+          <option value="6">६ सेकंद</option>
+          <option value="8" selected>८ सेकंद</option>
+          <option value="10">१० सेकंद</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>५. कॅमेरा स्टाईल:</label>
         <select id="camSelect">
           <option value="dynamic">🎥 सिनेमॅटिक फिरता कॅमेरा</option>
           <option value="front">📸 क्लोज-अप शॉट</option>
         </select>
       </div>
-      <div class="col">
-        <label>५. प्रति सीन वेळ:</label>
-        <select id="secSelect">
-          <option value="6">६ सेकंद</option>
-          <option value="8">८ सेकंद</option>
-          <option value="10" selected>१० सेकंद</option>
-        </select>
-      </div>
     </div>
-    <button class="btn btn-primary" id="genBtn">🎬 खऱ्या 3D मॉडेल्सचा व्हिडिओ बनवा</button>
-    <div class="status" id="statusText">✅ सर्व ऑफलाईन 3D GLB मॉडेल्स रेडी आहेत!</div>
+
+    <div style="margin-top: 10px;">
+      <label>६. Sarvam AI Voice Key (ऐच्छिक — अजून खऱ्या मानवी AI आवाजासाठी):</label>
+      <input id="sarvamKey" type="password" placeholder="रिकामे ठेवले तरी Free AI Neural Voice आपोआप चालेल" />
+      <div class="hint">Free AI Voice व्हिडिओच्या आत डायरेक्ट रेकॉर्ड होतो (No API Key Needed).</div>
+    </div>
+
+    <button class="btn btn-primary" id="genBtn">🎬 AI व्हॉइससह 3D व्हिडिओ तयार करा</button>
+    <div class="status" id="statusText">✅ All-Story 3D Engine आणि AI Voice रेडी आहे!</div>
   </div>
+
   <div class="card">
     <label>📺 लाईव्ह 3D व्हिडिओ आउटपुट:</label>
     <div class="canvas-wrap">
       <canvas id="outCanvas" width="360" height="640"></canvas>
     </div>
-    <button class="btn btn-success" id="saveBtn">⬇️ पूर्ण 3D व्हिडिओ फोनमध्ये सेव्ह करा</button>
+    <button class="btn btn-success" id="saveBtn">⬇️ पूर्ण AI व्हॉइस + 3D व्हिडिओ सेव्ह करा</button>
     <div id="scenesBox"></div>
   </div>
 </body>
@@ -93,8 +105,8 @@ const HTML_PAGE = `<!DOCTYPE html>
 
 const buildEngineJS = (modelsB64) => `
 (function() {
-  if (window.__offline3DLoaded) return;
-  window.__offline3DLoaded = true;
+  if (window.__universal3DLoaded) return;
+  window.__universal3DLoaded = true;
 
   var BUNDLED_GLB = ${JSON.stringify(modelsB64)};
   var finalBlob = null;
@@ -118,71 +130,121 @@ const buildEngineJS = (modelsB64) => `
     });
   }
 
+  // Universal Story Analyzer for ANY Topic
   function analyzeScene(text) {
     var t = text.toLowerCase();
     var world = 'village';
-    if (/room|closet|door|house|bed|home|school|office|खोली|घर|दार|दरवाजा|शाळा|कमरा/.test(t)) world = 'room';
-    else if (/fort|king|temple|palace|war|sword|किल्ला|राजा|मंदिर|युद्ध|राजवाडा|महल/.test(t)) world = 'fort';
-    else if (/city|building|market|street|शहर|इमारत|बाजार|बिल्डिंग/.test(t)) world = 'city';
-    else if (/sea|ocean|beach|boat|water|river|समुद्र|नदी|किनारा|पाणी|बोट/.test(t)) world = 'water';
-    else if (/grave|fire|smashan|cave|स्मशान|श्मशान|आग|शेकोटी|गुहा/.test(t)) world = 'graveyard';
-    else if (/forest|jungle|mountain|tree|जंगल|डोंगर|झाड|वन/.test(t)) world = 'forest';
+    if (/room|closet|door|house|bed|home|school|office|palace|खोली|घर|दार|दरवाजा|शाळा|ऑफिस|कमरा/.test(t)) world = 'room';
+    else if (/fort|king|temple|war|sword|shivaji|maharaj|soldier|किल्ला|गड|राजा|महाराज|मंदिर|युद्ध|मावळे|राजवाडा|महल/.test(t)) world = 'fort';
+    else if (/city|building|market|street|station|शहर|इमारत|बाजार|बिल्डिंग|रस्ता/.test(t)) world = 'city';
+    else if (/sea|ocean|beach|boat|water|river|lake|समुद्र|नदी|किनारा|पाणी|बोट|तलाव/.test(t)) world = 'water';
+    else if (/grave|fire|smashan|cave|hell|स्मशान|श्मशान|आग|शेकोटी|गुहा/.test(t)) world = 'graveyard';
+    else if (/forest|jungle|mountain|tree|wild|जंगल|डोंगर|झाड|वन/.test(t)) world = 'forest';
     else if (/bike|motorcycle|बाईक|दुचाकी|मोटरसायकल/.test(t)) world = 'road_bike';
-    else if (/car|jeep|police|कार|गाडी|पोलीस|जीप/.test(t)) world = 'road_car';
+    else if (/car|jeep|police|bus|truck|कार|गाडी|पोलीस|जीप/.test(t)) world = 'road_car';
 
     if (/bike|motorcycle|बाईक/.test(t) && (world === 'city' || world === 'village')) world = 'road_bike';
     if (/car|jeep|police|कार|गाडी|पोलीस/.test(t) && (world === 'city' || world === 'village')) world = 'road_car';
 
-    var isNight = /night|dark|midnight|ghost|moon|रात्र|रात्री|अंधार|भूत|रात/.test(t);
-    var isRain = /rain|storm|thunder|पाऊस|वादळ|विजा|बारिश/.test(t);
+    var isNight = /night|dark|midnight|ghost|moon|scary|horror|रात्र|रात्री|अंधार|भूत|रात|भयानक/.test(t);
+    var isSunset = /evening|sunset|dusk|संध्याकाळ|सूर्यास्त|शाम/.test(t);
 
     return {
       world: world,
       isNight: isNight,
-      isRain: isRain,
-      hasGhost: /ghost|demon|shadow|spirit|भूत|सावली|आत्मा|चुड़ैल/.test(t),
-      hasTwoPeople: /friend|brother|two|men|fight|enemy|मित्र|भाऊ|दोघे|शत्रू|दोस्त|लड़ाई/.test(t),
+      isSunset: isSunset,
+      hasGhost: /ghost|demon|shadow|spirit|witch|भूत|सावली|आत्मा|चुड़ैल|राक्षस/.test(t),
+      hasGroup: /people|crowd|friend|brother|two|men|fight|enemy|army|soldier|मित्र|भाऊ|दोघे|शत्रू|मावळे|लोक|सैनिक|दोस्त/.test(t),
       hasFemale: /girl|woman|she|her|mother|sister|wife|queen|मुलगी|स्त्री|ती|आई|बहीण|राणी|लड़की|औरत/.test(t),
-      hasBaba: /baba|sadhu|saint|king|tantrik|साधू|बाबा|राजा|संत|गुरु/.test(t),
       hasAnimal: /dog|wolf|tiger|fox|lion|animal|कुत्रा|लांडगा|वाघ|सिंह|प्राणी|कुत्ता|शेर/.test(t),
-      hasHorse: /horse|घोडा|घोड़ा/.test(t),
+      hasHorse: /horse|घोडा|घोड़ा|अश्व/.test(t),
       hasBirds: /bird|crow|eagle|sky|पक्षी|कावळा|गरुड|आकाश|चिड़िया/.test(t),
       hasPolice: /police|siren|पोलीस|पुलिस/.test(t)
     };
   }
 
-  function createSFXEngine() {
+  // AI Neural TTS + Ambient Audio Mixer (Records directly into Video Stream!)
+  function createAudioStudio() {
     var AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     var ctx = new AudioCtx();
     var dest = ctx.createMediaStreamDestination();
+
     return {
       ctx: ctx,
       dest: dest,
-      playSceneSFX: function(type) {
+      playAmbient: function(world, isNight) {
         try {
           if (ctx.state === 'suspended') ctx.resume();
           var now = ctx.currentTime;
           var osc = ctx.createOscillator();
           var gain = ctx.createGain();
-          if (type === 'road_bike' || type === 'road_car') {
+          if (world === 'road_bike' || world === 'road_car') {
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(55, now);
-            osc.frequency.linearRampToValueAtTime(110, now + 3);
-            osc.frequency.linearRampToValueAtTime(68, now + 8);
+            osc.frequency.linearRampToValueAtTime(95, now + 4);
           } else {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(58, now);
-            osc.frequency.linearRampToValueAtTime(36, now + 8);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(isNight ? 62 : 110, now);
+            osc.frequency.linearRampToValueAtTime(isNight ? 44 : 132, now + 6);
           }
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 8.5);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.005, now + 7);
           osc.connect(gain);
           gain.connect(ctx.destination);
           gain.connect(dest);
           osc.start(now);
-          osc.stop(now + 8.5);
+          osc.stop(now + 7);
         } catch (e) {}
+      },
+      speakLineIntoVideo: async function(text, lang, gender, sarvamKey) {
+        try {
+          if (ctx.state === 'suspended') await ctx.resume();
+          // Option A: Sarvam AI Bulbul Neural TTS (if user enters API key)
+          if (sarvamKey && sarvamKey.length > 8) {
+            var res = await fetch("https://api.sarvam.ai/text-to-speech", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "api-subscription-key": sarvamKey },
+              body: JSON.stringify({
+                inputs: [text.slice(0, 480)],
+                target_language_code: lang,
+                speaker: gender === 'female' ? 'anushka' : 'abhilash',
+                model: "bulbul:v2",
+                pace: 1.0
+              })
+            });
+            var json = await res.json();
+            if (json && json.audios && json.audios[0]) {
+              var bin = atob(json.audios[0]);
+              var buf = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+              var audioBuf = await ctx.decodeAudioData(buf.buffer);
+              var src = ctx.createBufferSource();
+              src.buffer = audioBuf;
+              src.connect(ctx.destination);
+              src.connect(dest);
+              src.start(0);
+              return true;
+            }
+          }
+
+          // Option B: Free Google Neural TTS Stream (Works automatically with 0 API keys & records into video!)
+          var tl = lang.split('-')[0];
+          var ttsUrl = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(text.slice(0, 190));
+          var resp = await fetch(ttsUrl);
+          if (resp.ok) {
+            var arrBuf = await resp.arrayBuffer();
+            var decoded = await ctx.decodeAudioData(arrBuf);
+            var node = ctx.createBufferSource();
+            node.buffer = decoded;
+            node.playbackRate.value = gender === 'female' ? 1.08 : 0.94;
+            node.connect(ctx.destination);
+            node.connect(dest);
+            node.start(0);
+            return true;
+          }
+        } catch (e) {}
+        return false;
       }
     };
   }
@@ -196,11 +258,6 @@ const buildEngineJS = (modelsB64) => `
     chassis.position.y = 0.65;
     bike.add(chassis);
 
-    var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 10), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
-    handle.rotation.z = Math.PI / 2;
-    handle.position.set(0, 1.05, 0.55);
-    bike.add(handle);
-
     var wFront = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.1, 10, 24), wheelMat);
     wFront.rotation.y = Math.PI / 2;
     wFront.position.set(0, 0.42, 0.82);
@@ -212,11 +269,6 @@ const buildEngineJS = (modelsB64) => `
     var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
     lamp.position.set(0, 0.88, 0.9);
     bike.add(lamp);
-
-    var spot = new THREE.SpotLight(0xfef08a, 4.0, 22, Math.PI / 5, 0.4);
-    spot.position.set(0, 0.9, 0.95);
-    spot.target.position.set(0, 0.2, 8);
-    bike.add(spot, spot.target);
 
     if (heroGLTF && heroGLTF.scene) {
       var rider = heroGLTF.scene.clone();
@@ -248,12 +300,6 @@ const buildEngineJS = (modelsB64) => `
       w.position.set(pos[0], pos[1], pos[2]);
       car.add(w);
       wheels.push(w);
-    });
-
-    [-0.55, 0.55].forEach(function(hx) {
-      var hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-      hl.position.set(hx, 0.68, 1.72);
-      car.add(hl);
     });
 
     var sirenR = null, sirenB = null;
@@ -312,11 +358,12 @@ const buildEngineJS = (modelsB64) => `
     var voiceLang = voiceCfg[0];
     var voiceGender = voiceCfg[1];
     var camMode = document.getElementById('camSelect').value;
-    var secPerScene = parseInt(document.getElementById('secSelect').value, 10) || 10;
+    var secPerScene = parseInt(document.getElementById('secSelect').value, 10) || 8;
+    var sarvamKey = document.getElementById('sarvamKey').value.trim();
 
     genBtn.disabled = true;
     saveBtn.style.display = 'none';
-    setStatus('⏳ ऑफलाईन 3D GLB मॉडेल्स तयार होत आहेत...');
+    setStatus('⏳ सर्व 3D GLB मॉडेल्स आणि AI Voice तयार होत आहेत...');
 
     var heroGLTF = await parseBase64GLB(THREE, BUNDLED_GLB.hero);
     var foxGLTF = await parseBase64GLB(THREE, BUNDLED_GLB.fox);
@@ -335,7 +382,7 @@ const buildEngineJS = (modelsB64) => `
     renderer.setSize(outCanvas.width, outCanvas.height);
 
     var raw = story.split(/[.!?।\\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
-    var scenes = raw.length ? raw.slice(0, 10) : [story];
+    var scenes = raw.length ? raw.slice(0, 12) : [story];
     var scenesBox = document.getElementById('scenesBox');
     scenesBox.innerHTML = '';
 
@@ -347,13 +394,13 @@ const buildEngineJS = (modelsB64) => `
       scenesBox.appendChild(d);
     }
 
-    var sfx = createSFXEngine();
+    var audioStudio = createAudioStudio();
     var chunks = [];
     var recorder = null;
     try {
       var vStream = outCanvas.captureStream(24);
-      if (sfx && sfx.dest) {
-        sfx.dest.stream.getAudioTracks().forEach(function(tr) { vStream.addTrack(tr); });
+      if (audioStudio && audioStudio.dest) {
+        audioStudio.dest.stream.getAudioTracks().forEach(function(tr) { vStream.addTrack(tr); });
       }
       recorder = new MediaRecorder(vStream);
       recorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
@@ -361,7 +408,7 @@ const buildEngineJS = (modelsB64) => `
         finalBlob = new Blob(chunks, { type: 'video/webm' });
         saveBtn.style.display = 'block';
         genBtn.disabled = false;
-        setStatus('✅ खऱ्या 3D मॉडेल्सचा व्हिडिओ तयार आहे! खालील बटण दाबून सेव्ह करा.');
+        setStatus('✅ AI व्हॉइससह पूर्ण 3D व्हिडिओ तयार आहे! खालील बटण दाबून सेव्ह करा.');
       };
       recorder.start(500);
     } catch (e) { recorder = null; }
@@ -372,7 +419,12 @@ const buildEngineJS = (modelsB64) => `
       var sc = analyzeScene(lineText);
       setStatus('🎬 3D सीन ' + (s + 1) + '/' + scenes.length + ' रेंडर होत आहे (' + secPerScene + 's)...');
 
-      if (window.ReactNativeWebView) {
+      var recordedAI = false;
+      if (audioStudio) {
+        audioStudio.playAmbient(sc.world, sc.isNight);
+        recordedAI = await audioStudio.speakLineIntoVideo(lineText, voiceLang, voiceGender, sarvamKey);
+      }
+      if (!recordedAI && window.ReactNativeWebView) {
         window.ReactNativeWebView.postMessage(JSON.stringify({
           type: 'SPEAK',
           text: lineText,
@@ -380,18 +432,17 @@ const buildEngineJS = (modelsB64) => `
           pitch: voiceGender === 'female' ? 1.2 : 0.9
         }));
       }
-      if (sfx) sfx.playSceneSFX(sc.world);
 
       var scene3D = new THREE.Scene();
-      var skyHex = sc.world === 'room' ? 0x1e293b : (sc.isNight ? 0x020617 : 0x38bdf8);
+      var skyHex = sc.world === 'room' ? 0x1e293b : (sc.isNight ? 0x020617 : (sc.isSunset ? 0xf97316 : 0x38bdf8));
       scene3D.background = new THREE.Color(skyHex);
-      scene3D.fog = new THREE.FogExp2(skyHex, sc.isNight ? 0.038 : 0.015);
+      scene3D.fog = new THREE.FogExp2(skyHex, sc.isNight ? 0.036 : 0.014);
 
       var camera = new THREE.PerspectiveCamera(50, outCanvas.width / outCanvas.height, 0.1, 100);
       camera.position.set(0, 2.4, 6.2);
       camera.lookAt(0, 1.25, 0);
 
-      var ambLight = new THREE.AmbientLight(sc.isNight ? 0x94a3b8 : 0xffffff, sc.isNight ? 1.1 : 1.6);
+      var ambLight = new THREE.AmbientLight(sc.isNight ? 0x94a3b8 : 0xffffff, sc.isNight ? 1.15 : 1.65);
       var dirLight = new THREE.DirectionalLight(sc.isNight ? 0xfef9c3 : 0xfffbeb, sc.isNight ? 1.5 : 2.1);
       dirLight.position.set(4, 10, 6);
       scene3D.add(ambLight, dirLight);
@@ -453,7 +504,7 @@ const buildEngineJS = (modelsB64) => `
         var heroObj = heroGLTF.scene.clone();
         heroObj.scale.set(1.3, 1.3, 1.3);
         heroObj.rotation.y = Math.PI;
-        heroObj.position.set(-0.6, 0, 0);
+        heroObj.position.set(-0.55, 0, 0);
         scene3D.add(heroObj);
         if (heroGLTF.animations && heroGLTF.animations.length > 0) {
           var m1 = new THREE.AnimationMixer(heroObj);
@@ -463,9 +514,9 @@ const buildEngineJS = (modelsB64) => `
         }
       }
 
-      if ((sc.hasFemale || sc.hasBaba || sc.hasTwoPeople) && heroGLTF && heroGLTF.scene) {
+      if ((sc.hasFemale || sc.hasGroup) && heroGLTF && heroGLTF.scene) {
         var char2 = heroGLTF.scene.clone();
-        char2.scale.set(sc.hasFemale ? 1.18 : 1.32, sc.hasFemale ? 1.18 : 1.32, sc.hasFemale ? 1.18 : 1.32);
+        char2.scale.set(1.22, 1.22, 1.22);
         char2.rotation.y = Math.PI;
         char2.position.set(0.75, 0, 0.15);
         scene3D.add(char2);
@@ -582,7 +633,7 @@ const buildEngineJS = (modelsB64) => `
       recorder.stop();
     } else {
       genBtn.disabled = false;
-      setStatus('✅ 3D व्हिडिओ पूर्ण झाला!');
+      setStatus('✅ AI व्हॉइससह 3D व्हिडिओ पूर्ण झाला!');
     }
   };
 
@@ -626,7 +677,7 @@ export default function App() {
           rate: 0.9,
         });
       } else if (data.type === 'SAVE_VIDEO' && data.base64) {
-        const fileUri = FileSystem.documentDirectory + 'YASH_3D_Cinema_' + Date.now() + '.webm';
+        const fileUri = FileSystem.documentDirectory + 'YASH_AI_3D_Video_' + Date.now() + '.webm';
         await FileSystem.writeAsStringAsync(fileUri, data.base64, {
           encoding: FileSystem.EncodingType.Base64,
         });
