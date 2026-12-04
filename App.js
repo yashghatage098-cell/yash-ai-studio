@@ -120,19 +120,31 @@ const buildEngineJS = (modelsB64) => `
 
   function analyzeScene(text) {
     var t = text.toLowerCase();
-    var world = 'forest';
-    // Prioritize animal/room/ghost when explicitly central, else bike/car
-    if (/room|closet|door|house|bed|home|खोली|घर|दार|दरवाजा|कमरा/.test(t)) world = 'room';
-    else if (/grave|fire|smashan|स्मशान|श्मशान|आग|शेकोटी/.test(t)) world = 'graveyard';
-    else if (/bike|motorcycle|बाईक|दुचाकी|मोटरसायकल/.test(t) && !/कुत्रा|dog|wolf|लांडगा|घोडा|horse/.test(t)) world = 'road_bike';
+    var world = 'village';
+    if (/room|closet|door|house|bed|home|school|office|खोली|घर|दार|दरवाजा|शाळा|कमरा/.test(t)) world = 'room';
+    else if (/fort|king|temple|palace|war|sword|किल्ला|राजा|मंदिर|युद्ध|राजवाडा|महल/.test(t)) world = 'fort';
+    else if (/city|building|market|street|शहर|इमारत|बाजार|बिल्डिंग/.test(t)) world = 'city';
+    else if (/sea|ocean|beach|boat|water|river|समुद्र|नदी|किनारा|पाणी|बोट/.test(t)) world = 'water';
+    else if (/grave|fire|smashan|cave|स्मशान|श्मशान|आग|शेकोटी|गुहा/.test(t)) world = 'graveyard';
+    else if (/forest|jungle|mountain|tree|जंगल|डोंगर|झाड|वन/.test(t)) world = 'forest';
+    else if (/bike|motorcycle|बाईक|दुचाकी|मोटरसायकल/.test(t)) world = 'road_bike';
     else if (/car|jeep|police|कार|गाडी|पोलीस|जीप/.test(t)) world = 'road_car';
+
+    if (/bike|motorcycle|बाईक/.test(t) && (world === 'city' || world === 'village')) world = 'road_bike';
+    if (/car|jeep|police|कार|गाडी|पोलीस/.test(t) && (world === 'city' || world === 'village')) world = 'road_car';
+
+    var isNight = /night|dark|midnight|ghost|moon|रात्र|रात्री|अंधार|भूत|रात/.test(t);
+    var isRain = /rain|storm|thunder|पाऊस|वादळ|विजा|बारिश/.test(t);
 
     return {
       world: world,
-      hasGhost: /ghost|eye|dark|scary|demon|shadow|भूत|सावली|डोळे|डर|भयानक/.test(t),
-      hasFemale: /girl|woman|she|her|mother|sister|मुलगी|स्त्री|ती|आई|बहीण|लड़की|औरत/.test(t),
-      hasBaba: /baba|sadhu|saint|tantrik|mantra|साधू|बाबा|तांत्रिक|संत|मंत्र/.test(t),
-      hasAnimal: /dog|wolf|tiger|fox|animal|कुत्रा|लांडगा|वाघ|प्राणी|कुत्ता|भेड़िया/.test(t),
+      isNight: isNight,
+      isRain: isRain,
+      hasGhost: /ghost|demon|shadow|spirit|भूत|सावली|आत्मा|चुड़ैल/.test(t),
+      hasTwoPeople: /friend|brother|two|men|fight|enemy|मित्र|भाऊ|दोघे|शत्रू|दोस्त|लड़ाई/.test(t),
+      hasFemale: /girl|woman|she|her|mother|sister|wife|queen|मुलगी|स्त्री|ती|आई|बहीण|राणी|लड़की|औरत/.test(t),
+      hasBaba: /baba|sadhu|saint|king|tantrik|साधू|बाबा|राजा|संत|गुरु/.test(t),
+      hasAnimal: /dog|wolf|tiger|fox|lion|animal|कुत्रा|लांडगा|वाघ|सिंह|प्राणी|कुत्ता|शेर/.test(t),
       hasHorse: /horse|घोडा|घोड़ा/.test(t),
       hasBirds: /bird|crow|eagle|sky|पक्षी|कावळा|गरुड|आकाश|चिड़िया/.test(t),
       hasPolice: /police|siren|पोलीस|पुलिस/.test(t)
@@ -371,36 +383,58 @@ const buildEngineJS = (modelsB64) => `
       if (sfx) sfx.playSceneSFX(sc.world);
 
       var scene3D = new THREE.Scene();
-      scene3D.background = new THREE.Color(sc.world === 'room' ? 0x111827 : 0x020617);
-      scene3D.fog = new THREE.FogExp2(0x020617, 0.04);
+      var skyHex = sc.world === 'room' ? 0x1e293b : (sc.isNight ? 0x020617 : 0x38bdf8);
+      scene3D.background = new THREE.Color(skyHex);
+      scene3D.fog = new THREE.FogExp2(skyHex, sc.isNight ? 0.038 : 0.015);
 
       var camera = new THREE.PerspectiveCamera(50, outCanvas.width / outCanvas.height, 0.1, 100);
       camera.position.set(0, 2.4, 6.2);
       camera.lookAt(0, 1.25, 0);
 
-      var ambLight = new THREE.AmbientLight(0xe2e8f0, 1.3);
-      var dirLight = new THREE.DirectionalLight(0xfef9c3, 1.8);
-      dirLight.position.set(4, 9, 6);
+      var ambLight = new THREE.AmbientLight(sc.isNight ? 0x94a3b8 : 0xffffff, sc.isNight ? 1.1 : 1.6);
+      var dirLight = new THREE.DirectionalLight(sc.isNight ? 0xfef9c3 : 0xfffbeb, sc.isNight ? 1.5 : 2.1);
+      dirLight.position.set(4, 10, 6);
       scene3D.add(ambLight, dirLight);
 
-      var groundColor = (sc.world === 'road_bike' || sc.world === 'road_car') ? 0x1e293b : (sc.world === 'room' ? 0x27272a : 0x064e3b);
-      var ground = new THREE.Mesh(new THREE.PlaneGeometry(34, 68), new THREE.MeshStandardMaterial({ color: groundColor }));
+      var groundMap = {
+        road_bike: 0x1e293b, road_car: 0x1e293b, room: 0x44403c,
+        water: 0x0284c7, fort: 0x78350f, city: 0x334155,
+        graveyard: 0x1f2937, forest: 0x064e3b, village: 0x15803d
+      };
+      var ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 80), new THREE.MeshStandardMaterial({ color: groundMap[sc.world] || 0x15803d }));
       ground.rotation.x = -Math.PI / 2;
       scene3D.add(ground);
 
       var movingProps = [];
       if (sc.world === 'room') {
-        var backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x1f2937 }));
+        var backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x334155 }));
         backWall.position.set(0, 3, -3.5);
-        var door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.2, 0.2), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+        var door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.2, 0.2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
         door.position.set(1.8, 1.6, -3.3);
         scene3D.add(backWall, door);
+      } else if (sc.world === 'fort') {
+        var fortWall = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 1.2), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+        fortWall.position.set(0, 2.5, -5.5);
+        var flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        flagPole.position.set(0, 6, -5.5);
+        var bhagwa = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 4), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+        bhagwa.rotation.z = -Math.PI / 2;
+        bhagwa.position.set(0.6, 7, -5.5);
+        scene3D.add(fortWall, flagPole, bhagwa);
       } else {
         for (var t = 0; t < 16; t++) {
-          var propMesh = sc.world === 'graveyard'
-            ? new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 0.25), new THREE.MeshStandardMaterial({ color: 0x64748b }))
-            : new THREE.Mesh(new THREE.ConeGeometry(0.85, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0x022c22 }));
-          propMesh.position.set((t % 2 === 0 ? -3.3 : 3.3), sc.world === 'graveyard' ? 0.65 : 1.8, -t * 3.5);
+          var propMesh;
+          if (sc.world === 'city') {
+            var bh = 3 + (t % 4) * 1.4;
+            propMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, bh, 1.8), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+            propMesh.position.set((t % 2 === 0 ? -3.8 : 3.8), bh / 2, -t * 4.2);
+          } else if (sc.world === 'graveyard') {
+            propMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 0.25), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+            propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0.65, -t * 3.5);
+          } else {
+            propMesh = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.6, 8), new THREE.MeshStandardMaterial({ color: sc.isNight ? 0x022c22 : 0x166534 }));
+            propMesh.position.set((t % 2 === 0 ? -3.4 : 3.4), 1.8, -t * 3.5);
+          }
           scene3D.add(propMesh);
           movingProps.push(propMesh);
         }
@@ -429,7 +463,7 @@ const buildEngineJS = (modelsB64) => `
         }
       }
 
-      if ((sc.hasFemale || sc.hasBaba) && heroGLTF && heroGLTF.scene) {
+      if ((sc.hasFemale || sc.hasBaba || sc.hasTwoPeople) && heroGLTF && heroGLTF.scene) {
         var char2 = heroGLTF.scene.clone();
         char2.scale.set(sc.hasFemale ? 1.18 : 1.32, sc.hasFemale ? 1.18 : 1.32, sc.hasFemale ? 1.18 : 1.32);
         char2.rotation.y = Math.PI;
