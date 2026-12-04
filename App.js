@@ -42,7 +42,11 @@ const HTML_PAGE = `<!DOCTYPE html>
     <p>All-Story 3D Worlds • CC0 Rigged Models • Realistic AI Marathi/Hindi Voice</p>
   </div>
   <div class="card">
-    <label>१. कोणतीही स्टोरी पेस्ट करा (ऐतिहासिक / हॉरर / गाव / शहर / मोटिव्हेशनल):</label>
+    <div class="row" style="margin-bottom:8px;">
+      <button type="button" id="autoHorrorBtn" style="flex:1;padding:8px;border-radius:8px;border:1px solid #38bdf8;background:#1e293b;color:#38bdf8;font-size:11px;font-weight:bold;">👻 १ मिनिट हॉरर स्टोरी भरा</button>
+      <button type="button" id="autoHistBtn" style="flex:1;padding:8px;border-radius:8px;border:1px solid #f59e0b;background:#1e293b;color:#fbbf24;font-size:11px;font-weight:bold;">🚩 १ मिनिट ऐतिहासिक स्टोरी भरा</button>
+    </div>
+    <label>१. कोणतीही स्टोरी पेस्ट करा (किमान १ मिनिटाच्या व्हिडिओसाठी ८-१० ओळी):</label>
     <textarea id="storyInput" placeholder="कोणतीही स्टोरी इथे पेस्ट करा... उदा. स्वराज्याच्या गडावर राजा आपल्या मावळ्यांसोबत उभा होता. दूर जंगलात घोडे धावत होते आणि आकाशात गरुड उडत होते..."></textarea>
 
     <div class="row">
@@ -115,6 +119,46 @@ const buildEngineJS = (modelsB64) => `
   var statusText = document.getElementById('statusText');
 
   function setStatus(m) { statusText.innerText = m; }
+
+  var hBtn = document.getElementById('autoHorrorBtn');
+  var fBtn = document.getElementById('autoHistBtn');
+  if (hBtn) hBtn.onclick = function() {
+    document.getElementById('storyInput').value =
+      "रात्रीच्या घनदाट अंधारात राहुल आपल्या बाईकवरून जंगलाच्या सुनसान रस्त्याने वेगाने गावाकडे निघाला होता.\n" +
+      "अचानक समोरून एक काळा कुत्रा जोरात भुंकत त्याच्या बाईकसमोर धावत आला.\n" +
+      "घाबरून राहुलने बाईक थांबवली आणि तो शेजारील जुन्या वाड्याच्या दिशेने धावत गेला.\n" +
+      "आकाशात काळे कावळे ओरडत उडू लागले आणि वारा वेगाने वाहू लागला.\n" +
+      "जुन्या खोलीचे लाकडी दार करकर आवाज करत आपोआप उघडले.\n" +
+      "आत लाल डोळ्यांचे एक भयानक भूत हवेत तरंगत राहुलकडे पाहत होते.\n" +
+      "राहुलने हिंमत एकवटली आणि देवाचे नाव घेत मागे वळून धाव घेतली.\n" +
+      "शेवटी सकाळच्या उजेडात राहुल सुखरूप आपल्या गावी परत पोहोचला.";
+    setStatus("✅ १ मिनिटाची (८ सीन्स = ६४ सेकंद) हॉरर स्टोरी भरली आहे!");
+  };
+  if (fBtn) fBtn.onclick = function() {
+    document.getElementById('storyInput').value =
+      "स्वराज्याच्या उंच गडावर महाराज आपल्या शूर मावळ्यांसोबत उभे होते.\n" +
+      "संध्याकाळच्या सोनेरी प्रकाशात गडावर भगवा झेंडा अभिमानाने फडकत होता.\n" +
+      "दूर जंगलाच्या वाटेने शत्रूचे सैनिक घोड्यावरून गडाकडे येत होते.\n" +
+      "आकाशात उडणाऱ्या गरुडाने जणू संकटाची चाहूल मावळ्यांना दिली.\n" +
+      "महाराजांनी तलवार उंचावली आणि सर्व मावळ्यांना सज्ज राहण्याचा आदेश दिला.\n" +
+      "गडाच्या तटबंदीवर मावळ्यांनी शत्रूवर जोरदार प्रतिहल्ला चढवला.\n" +
+      "शत्रूचे सैनिक मागे हटले आणि गडावर विजयाचा जल्लोष झाला.\n" +
+      "अशा प्रकारे मावळ्यांच्या पराक्रमाने स्वराज्याचा गड सुरक्षित राहिला.";
+    setStatus("✅ १ मिनिटाची (८ सीन्स = ६४ सेकंद) ऐतिहासिक स्टोरी भरली आहे!");
+  };
+
+  function fitModelToGround(THREE, obj, targetHeight, x, z, rotY) {
+    var box = new THREE.Box3().setFromObject(obj);
+    var size = new THREE.Vector3();
+    box.getSize(size);
+    var maxDim = Math.max(size.x, size.y, size.z) || 1;
+    var s = targetHeight / maxDim;
+    obj.scale.set(s, s, s);
+    obj.rotation.y = rotY || 0;
+    var box2 = new THREE.Box3().setFromObject(obj);
+    obj.position.set(x, -box2.min.y, z);
+    return obj;
+  }
 
   function parseBase64GLB(THREE, b64) {
     return new Promise(function(resolve) {
@@ -382,7 +426,7 @@ const buildEngineJS = (modelsB64) => `
     renderer.setSize(outCanvas.width, outCanvas.height);
 
     var raw = story.split(/[.!?।\\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
-    var scenes = raw.length ? raw.slice(0, 12) : [story];
+    var scenes = raw.length ? raw.slice(0, 25) : [story];
     var scenesBox = document.getElementById('scenesBox');
     scenesBox.innerHTML = '';
 
@@ -502,9 +546,7 @@ const buildEngineJS = (modelsB64) => `
         scene3D.add(carObj);
       } else if (heroGLTF && heroGLTF.scene) {
         var heroObj = heroGLTF.scene.clone();
-        heroObj.scale.set(1.3, 1.3, 1.3);
-        heroObj.rotation.y = Math.PI;
-        heroObj.position.set(-0.55, 0, 0);
+        fitModelToGround(THREE, heroObj, 1.85, -0.55, 0.2, Math.PI);
         scene3D.add(heroObj);
         if (heroGLTF.animations && heroGLTF.animations.length > 0) {
           var m1 = new THREE.AnimationMixer(heroObj);
@@ -516,9 +558,7 @@ const buildEngineJS = (modelsB64) => `
 
       if ((sc.hasFemale || sc.hasGroup) && heroGLTF && heroGLTF.scene) {
         var char2 = heroGLTF.scene.clone();
-        char2.scale.set(1.22, 1.22, 1.22);
-        char2.rotation.y = Math.PI;
-        char2.position.set(0.75, 0, 0.15);
+        fitModelToGround(THREE, char2, 1.75, 0.75, 0.25, Math.PI);
         scene3D.add(char2);
         if (heroGLTF.animations && heroGLTF.animations.length > 0) {
           var m2 = new THREE.AnimationMixer(char2);
@@ -529,14 +569,13 @@ const buildEngineJS = (modelsB64) => `
 
       if (sc.hasGhost) {
         ghostObj = build3DGhost(THREE);
-        ghostObj.position.set(1.5, 0.3, -1.5);
+        ghostObj.position.set(1.3, 0.3, -1.2);
         scene3D.add(ghostObj);
       }
 
       if (sc.hasAnimal && foxGLTF && foxGLTF.scene) {
         animalObj = foxGLTF.scene.clone();
-        animalObj.scale.set(0.022, 0.022, 0.022);
-        animalObj.position.set(-1.3, 0, 0.6);
+        fitModelToGround(THREE, animalObj, 0.9, -1.1, 0.8, 0.4);
         scene3D.add(animalObj);
         if (foxGLTF.animations && foxGLTF.animations.length > 0) {
           var m3 = new THREE.AnimationMixer(animalObj);
@@ -548,8 +587,7 @@ const buildEngineJS = (modelsB64) => `
 
       if (sc.hasHorse && horseGLTF && horseGLTF.scene) {
         horseObj = horseGLTF.scene.clone();
-        horseObj.scale.set(0.012, 0.012, 0.012);
-        horseObj.position.set(1.2, 0, 0.4);
+        fitModelToGround(THREE, horseObj, 1.5, 1.1, 0.4, -0.4);
         scene3D.add(horseObj);
         if (horseGLTF.animations && horseGLTF.animations.length > 0) {
           var m4 = new THREE.AnimationMixer(horseObj);
@@ -560,8 +598,8 @@ const buildEngineJS = (modelsB64) => `
 
       if (sc.hasBirds && birdGLTF && birdGLTF.scene) {
         birdObj = birdGLTF.scene.clone();
-        birdObj.scale.set(0.018, 0.018, 0.018);
-        birdObj.position.set(0, 3.2, -1.5);
+        fitModelToGround(THREE, birdObj, 0.85, 0, 0, 0);
+        birdObj.position.set(0, 3.1, -1.2);
         scene3D.add(birdObj);
         if (birdGLTF.animations && birdGLTF.animations.length > 0) {
           var m5 = new THREE.AnimationMixer(birdObj);
@@ -601,8 +639,8 @@ const buildEngineJS = (modelsB64) => `
         }
 
         if (ghostObj) ghostObj.position.y = 0.4 + Math.sin(f * 0.1) * 0.25;
-        if (animalObj) animalObj.position.z = ((f * 0.08) % 6) - 2;
-        if (horseObj) horseObj.position.z = ((f * 0.09) % 6) - 2;
+        if (animalObj) animalObj.position.x = -1.2 + Math.sin(f * 0.05) * 0.8;
+        if (horseObj) horseObj.position.x = 1.2 - Math.sin(f * 0.05) * 0.8;
         if (birdObj) {
           birdObj.position.x = Math.sin(f * 0.04) * 2.2;
           birdObj.position.y = 3.2 + Math.cos(f * 0.06) * 0.35;
