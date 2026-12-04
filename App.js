@@ -149,61 +149,125 @@ const ENGINE_JS = `
     };
   }
 
-  // Build 3D Articulated Character (Mesh Group)
+  // Pro Pixar-Style Sculpted 3D Articulated Character
   function build3DHuman(THREE, shirtColor, pantsColor, isFemale) {
     var group = new THREE.Group();
-    var skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.5 });
-    var shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.6 });
-    var pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.7 });
-    var hairMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+    var skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.42, metalness: 0.05 });
+    var shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.48, metalness: 0.08 });
+    var pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.65 });
+    var hairMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55 });
+    var shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+    var beltMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.4 });
 
-    // Torso
-    var torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.42), shirtMat);
-    torso.position.y = 1.45;
-    torso.castShadow = true;
-    group.add(torso);
+    var bodyRoot = new THREE.Group();
+    group.add(bodyRoot);
 
-    // Head
-    var head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 20), skinMat);
-    head.position.y = 2.32;
-    head.castShadow = true;
-    group.add(head);
+    // Sculpted Torso (Tapered Cylinder + Rounded Shoulders)
+    var torso = new THREE.Mesh(new THREE.CylinderGeometry(isFemale ? 0.28 : 0.34, isFemale ? 0.24 : 0.28, 0.92, 24), shirtMat);
+    torso.position.y = 1.48;
+    bodyRoot.add(torso);
 
-    // Hair
-    var hair = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
-    hair.position.y = 2.36;
-    group.add(hair);
+    var chest = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.29 : 0.35, 24, 16), shirtMat);
+    chest.scale.set(1.05, 0.65, 0.72);
+    chest.position.y = 1.84;
+    bodyRoot.add(chest);
+
+    // Collar & Belt
+    var collar = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.04, 12, 24), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 1.96;
+    bodyRoot.add(collar);
+
+    var belt = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.285, 0.09, 24), beltMat);
+    belt.position.y = 1.03;
+    bodyRoot.add(belt);
+
+    // Neck
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 16), skinMat);
+    neck.position.y = 2.04;
+    bodyRoot.add(neck);
+
+    // Head Group (for nodding & expressions)
+    var headGrp = new THREE.Group();
+    headGrp.position.y = 2.38;
+    bodyRoot.add(headGrp);
+
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 32, 32), skinMat);
+    head.scale.set(0.94, 1.06, 0.96);
+    headGrp.add(head);
+
+    // Ears & Nose
+    var earGeo = new THREE.SphereGeometry(0.065, 12, 12);
+    var earL = new THREE.Mesh(earGeo, skinMat); earL.position.set(-0.32, -0.02, 0);
+    var earR = new THREE.Mesh(earGeo, skinMat); earR.position.set(0.32, -0.02, 0);
+    var nose = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 12), skinMat);
+    nose.rotation.x = Math.PI / 2.2;
+    nose.position.set(0, -0.02, 0.34);
+    headGrp.add(earL, earR, nose);
+
+    // Sculpted Hair
+    var hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.36, 28, 28, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+    hairTop.position.set(0, 0.04, -0.02);
+    headGrp.add(hairTop);
     if (isFemale) {
-      var longHair = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.85, 0.35), hairMat);
-      longHair.position.set(0, 2.05, -0.15);
-      group.add(longHair);
+      var backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.78, 24, 1, false, Math.PI * 0.65, Math.PI * 1.7), hairMat);
+      backHair.position.set(0, -0.25, -0.04);
+      headGrp.add(backHair);
     }
 
-    // Eyes
-    var eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-    var eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
-    eyeL.position.set(-0.12, 2.36, 0.33);
-    var eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
-    eyeR.position.set(0.12, 2.36, 0.33);
-    group.add(eyeL, eyeR);
+    // Expressive Eyes (White Sclera + Dark Iris + Pupils + Eyebrows)
+    var scleraMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    var pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    [-0.11, 0.11].forEach(function(ex) {
+      var eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), scleraMat);
+      eyeWhite.scale.set(1, 1.15, 0.6);
+      eyeWhite.position.set(ex, 0.04, 0.29);
+      var pupil = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), pupilMat);
+      pupil.position.set(ex, 0.04, 0.325);
+      var brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.03), hairMat);
+      brow.position.set(ex, 0.13, 0.31);
+      brow.rotation.z = ex < 0 ? 0.18 : -0.18;
+      headGrp.add(eyeWhite, pupil, brow);
+    });
 
-    // Mouth (animated lip-sync)
-    var mouth = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0x991b1b }));
-    mouth.position.set(0, 2.18, 0.34);
-    group.add(mouth);
+    // Lip-Sync Mouth
+    var mouth = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 12), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.3 }));
+    mouth.scale.set(1.3, 0.45, 0.5);
+    mouth.position.set(0, -0.14, 0.31);
+    headGrp.add(mouth);
 
-    // Arms & Legs
-    var armL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), skinMat);
-    armL.position.set(-0.52, 1.45, 0);
-    var armR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), skinMat);
-    armR.position.set(0.52, 1.45, 0);
-    var legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.95, 0.26), pantsMat);
-    legL.position.set(-0.2, 0.48, 0);
-    var legR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.95, 0.26), pantsMat);
-    legR.position.set(0.2, 0.48, 0);
-    group.add(armL, armR, legL, legR);
+    // Jointed Arms with Hands (Pivot at Shoulder)
+    function makeArm(side) {
+      var pivot = new THREE.Group();
+      pivot.position.set(side * 0.42, 1.85, 0);
+      var sleeve = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), shirtMat);
+      var armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.68, 16), skinMat);
+      armMesh.position.y = -0.36;
+      var hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 14), skinMat);
+      hand.position.y = -0.72;
+      pivot.add(sleeve, armMesh, hand);
+      return pivot;
+    }
+    var armL = makeArm(-1);
+    var armR = makeArm(1);
+    bodyRoot.add(armL, armR);
 
-    group.userData = { armL: armL, armR: armR, legL: legL, legR: legR, mouth: mouth, head: head };
+    // Jointed Legs with Sneakers (Pivot at Hip)
+    function makeLeg(side) {
+      var pivot = new THREE.Group();
+      pivot.position.set(side * 0.16, 0.98, 0);
+      var legMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.105, 0.86, 16), pantsMat);
+      legMesh.position.y = -0.43;
+      var shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.36), shoeMat);
+      shoe.position.set(0, -0.9, 0.06);
+      pivot.add(legMesh, shoe);
+      return pivot;
+    }
+    var legL = makeLeg(-1);
+    var legR = makeLeg(1);
+    group.add(legL, legR);
+
+    group.userData = { armL: armL, armR: armR, legL: legL, legR: legR, mouth: mouth, head: headGrp, bodyRoot: bodyRoot };
     return group;
   }
 
@@ -458,15 +522,20 @@ const ENGINE_JS = `
           }
         }
 
-        // Animate 3D Characters (Walking + Lip-Sync)
+        // Animate Pro 3D Characters (Articulated Walking, Breathing, Head Turn & Lip-Sync)
         [hero3D, girl3D].forEach(function(ch, idx) {
           if (!ch) return;
           var phase = f * 0.22 + idx;
-          ch.userData.legL.rotation.x = Math.sin(phase) * 0.45;
-          ch.userData.legR.rotation.x = -Math.sin(phase) * 0.45;
-          ch.userData.armL.rotation.x = sc.hasGhost ? -2.4 : -Math.sin(phase) * 0.4;
-          ch.userData.armR.rotation.x = sc.hasGhost ? -2.4 : Math.sin(phase) * 0.4;
-          ch.userData.mouth.scale.y = 0.6 + Math.abs(Math.sin(f * 0.6)) * 2.2;
+          ch.userData.legL.rotation.x = Math.sin(phase) * 0.52;
+          ch.userData.legR.rotation.x = -Math.sin(phase) * 0.52;
+          ch.userData.armL.rotation.x = sc.hasGhost ? -2.5 : -Math.sin(phase) * 0.48;
+          ch.userData.armR.rotation.x = sc.hasGhost ? -2.5 : Math.sin(phase) * 0.48;
+          ch.userData.armL.rotation.z = -0.12;
+          ch.userData.armR.rotation.z = 0.12;
+          ch.userData.bodyRoot.position.y = Math.abs(Math.cos(phase)) * 0.05;
+          ch.userData.head.rotation.y = Math.sin(f * 0.06 + idx) * 0.25;
+          ch.userData.head.rotation.x = Math.sin(f * 0.12) * 0.08;
+          ch.userData.mouth.scale.y = 0.45 + Math.abs(Math.sin(f * 0.65)) * 1.4;
         });
 
         if (ghost3D) {
