@@ -4,22 +4,21 @@ import { WebView } from 'react-native-webview';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-const HTML_APP = `
-<!DOCTYPE html>
+const HTML_APP = `<!DOCTYPE html>
 <html lang="mr">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>YASH AI Studio</title>
+<title>YASH AI Video Studio</title>
 <style>
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   body { margin: 0; padding: 14px; background: #020617; color: #f8fafc; }
   .header { text-align: center; padding: 10px 0 14px; border-bottom: 1px solid #1e293b; margin-bottom: 14px; }
-  .header h1 { margin: 0; font-size: 20px; color: #38bdf8; letter-spacing: 0.5px; }
+  .header h1 { margin: 0; font-size: 20px; color: #38bdf8; }
   .header p { margin: 4px 0 0; font-size: 11px; color: #94a3b8; }
   .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
   label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
-  textarea { width: 100%; height: 125px; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px; padding: 10px; font-size: 14px; resize: none; }
+  textarea { width: 100%; height: 120px; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px; padding: 10px; font-size: 14px; resize: none; }
   .row { display: flex; gap: 10px; margin-top: 10px; }
   .col { flex: 1; }
   select { width: 100%; padding: 10px; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px; font-size: 13px; }
@@ -29,34 +28,33 @@ const HTML_APP = `
   .status { margin-top: 10px; font-size: 12px; color: #fbbf24; text-align: center; min-height: 18px; }
   .canvas-wrap { display: flex; justify-content: center; margin-top: 10px; }
   canvas { background: #000; border-radius: 12px; border: 1px solid #334155; max-width: 100%; height: auto; }
-  .scenes-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .scene-item { background: #1e293b; padding: 8px 10px; border-radius: 8px; font-size: 12px; border-left: 3px solid #38bdf8; }
+  .scene-item { background: #1e293b; padding: 8px 10px; border-radius: 8px; font-size: 12px; border-left: 3px solid #38bdf8; margin-top: 8px; }
 </style>
 </head>
 <body>
   <div class="header">
-    <h1>🎬 YASH AI Studio</h1>
-    <p>AI Story-to-Video Generator • Shorts (9:16) & YouTube (16:9)</p>
+    <h1>🎬 YASH AI Video Studio</h1>
+    <p>Real AI Text-to-Video Generator (No Static Images)</p>
   </div>
 
   <div class="card">
-    <label>१. तुमची स्टोरी किंवा स्क्रिप्ट पेस्ट करा (मराठी / हिंदी / English):</label>
-    <textarea id="storyInput" placeholder="उदा. रात्रीचे बारा वाजले होते. जुन्या वाड्याच्या दारावर कोणीतरी जोरात थाप मारली..."></textarea>
+    <label>१. तुमची स्टोरी पेस्ट करा (AI थेट मूव्हिंग व्हिडिओ क्लिप्स बनवेल):</label>
+    <textarea id="storyInput" placeholder="उदा. रात्रीच्या अंधारात जंगलातून एक गाडी वेगाने जात होती. अचानक समोर एक सावली दिसली..."></textarea>
 
     <div class="row">
       <div class="col">
-        <label>२. व्हिडिओ साईज (Format):</label>
+        <label>२. व्हिडिओ साईज:</label>
         <select id="ratioSelect">
           <option value="9:16">📱 Shorts / Reels (9:16)</option>
           <option value="16:9">🖥️ YouTube Video (16:9)</option>
         </select>
       </div>
       <div class="col">
-        <label>३. व्हिडिओ स्टाईल:</label>
+        <label>३. व्हिडिओ मोड:</label>
         <select id="styleSelect">
-          <option value="cinematic dark mystery, realistic 8k">👻 हॉरर / रहस्य (Dark)</option>
-          <option value="dramatic epic cinematic lighting, 8k">🔥 मोटिव्हेशनल / अ‍ॅक्शन</option>
-          <option value="vibrant 3d animation pixar style">🎨 3D अ‍ॅनिमेशन स्टाईल</option>
+          <option value="cinematic realistic 4k movie scene, dramatic motion">🎥 रिअ‍ॅलिस्टिक सिनेमा व्हिडिओ</option>
+          <option value="dark horror mystery foggy night, realistic motion">👻 हॉरर / सस्पेन्स व्हिडिओ</option>
+          <option value="action thriller dramatic camera movement, 4k">🔥 अ‍ॅक्शन / थ्रिलर व्हिडिओ</option>
         </select>
       </div>
     </div>
@@ -65,31 +63,30 @@ const HTML_APP = `
       <div class="col">
         <label>४. व्हॉइसओव्हर भाषा:</label>
         <select id="langSelect">
-          <option value="hi-IN">🎙️ हिंदी / मराठी (AI Voice)</option>
-          <option value="en-IN">🎙️ English (Indian Accent)</option>
+          <option value="hi-IN">🎙️ हिंदी / मराठी AI व्हॉइस</option>
+          <option value="en-IN">🎙️ English AI व्हॉइस</option>
         </select>
       </div>
       <div class="col">
-        <label>५. प्रति सीन वेळ:</label>
+        <label>५. प्रति सीन व्हिडिओ वेळ:</label>
         <select id="secSelect">
-          <option value="4">४ सेकंद / सीन</option>
-          <option value="5" selected>५ सेकंद / सीन</option>
-          <option value="6">६ सेकंद / सीन</option>
+          <option value="4">४ सेकंद व्हिडिओ</option>
+          <option value="5" selected>५ सेकंद व्हिडिओ</option>
         </select>
       </div>
     </div>
 
-    <button class="btn btn-primary" id="genBtn" onclick="startGeneration()">✨ AI व्हिडिओ तयार करा</button>
-    <div class="status" id="statusText">स्टोरी टाकून बटण दाबा</div>
+    <button class="btn btn-primary" id="genBtn" onclick="startVideoGeneration()">🎥 Real AI व्हिडिओ तयार करा</button>
+    <div class="status" id="statusText">स्टोरी टाका आणि बटण दाबा</div>
   </div>
 
   <div class="card">
-    <label>🎥 लाईव्ह व्हिडिओ प्रिव्ह्यू & रेंडरिंग:</label>
+    <label>📺 लाईव्ह AI व्हिडिओ आउटपुट:</label>
     <div class="canvas-wrap">
       <canvas id="videoCanvas" width="360" height="640"></canvas>
     </div>
-    <button class="btn btn-success" id="saveBtn" onclick="downloadVideo()">⬇️ व्हिडिओ फोनमध्ये सेव्ह करा</button>
-    <div class="scenes-list" id="scenesBox"></div>
+    <button class="btn btn-success" id="saveBtn" onclick="downloadVideo()">⬇️ पूर्ण व्हिडिओ फोनमध्ये सेव्ह करा</button>
+    <div id="scenesBox"></div>
   </div>
 
 <script>
@@ -99,42 +96,58 @@ function setStatus(msg) {
   document.getElementById('statusText').innerText = msg;
 }
 
-function splitStoryIntoScenes(text) {
-  let raw = text.split(/[।.!?\\n]+/).map(s => s.trim()).filter(s => s.length > 4);
-  if (raw.length === 0) return [text.trim()];
-  return raw.slice(0, 12);
+function splitStory(text) {
+  let raw = text.split(/[।.!?\n]+/).map(s => s.trim()).filter(s => s.length > 4);
+  return raw.length ? raw.slice(0, 8) : [text.trim()];
 }
 
-function loadAIImage(prompt, w, h) {
-  return new Promise((resolve) => {
-    const seed = Math.floor(Math.random() * 999999);
-    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=" + w + "&height=" + h + "&seed=" + seed + "&nologo=true";
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      const fb = document.createElement('canvas');
-      fb.width = w; fb.height = h;
-      const c = fb.getContext('2d');
-      c.fillStyle = '#0f172a'; c.fillRect(0, 0, w, h);
-      resolve(fb);
-    };
-    img.src = url;
-  });
+// Free HuggingFace LTX-Video / Text-to-Video Gradio API Caller
+async function fetchAIVideoClip(prompt) {
+  try {
+    const spaces = [
+      "https://lightricks-ltx-video-distilled.hf.space",
+      "https://wan-ai-wan-2-1-t2v-1-3b.hf.space"
+    ];
+    for (let s = 0; s < spaces.length; s++) {
+      try {
+        const callRes = await fetch(spaces[s] + "/call/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: [prompt, "blurry, static, low quality, distorted", 512, 512, 25, 3.0, Math.floor(Math.random()*99999)] })
+        });
+        if (!callRes.ok) continue;
+        const { event_id } = await callRes.json();
+        if (!event_id) continue;
+
+        const streamRes = await fetch(spaces[s] + "/call/generate/" + event_id);
+        const txt = await streamRes.text();
+        const match = txt.match(/https?:\/\/[^"\s]+\.mp4/);
+        if (match) {
+          const vid = document.createElement('video');
+          vid.crossOrigin = "anonymous";
+          vid.src = match[0];
+          vid.muted = true;
+          vid.loop = true;
+          await new Promise((res, rej) => {
+            vid.onloadeddata = () => res();
+            vid.onerror = () => rej();
+            setTimeout(rej, 15000);
+          });
+          return vid;
+        }
+      } catch (e) {}
+    }
+  } catch (e) {}
+  return null;
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   const words = text.split(' ');
-  let line = '';
-  let lines = [];
+  let line = '', lines = [];
   for (let n = 0; n < words.length; n++) {
-    let testLine = line + words[n] + ' ';
-    if (ctx.measureText(testLine).width > maxWidth && n > 0) {
-      lines.push(line);
-      line = words[n] + ' ';
-    } else {
-      line = testLine;
-    }
+    let test = line + words[n] + ' ';
+    if (ctx.measureText(test).width > maxWidth && n > 0) { lines.push(line); line = words[n] + ' '; }
+    else { line = test; }
   }
   lines.push(line);
   let startY = y - ((lines.length - 1) * lineHeight) / 2;
@@ -144,9 +157,9 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   });
 }
 
-async function startGeneration() {
+async function startVideoGeneration() {
   const story = document.getElementById('storyInput').value.trim();
-  if (!story) { setStatus("⚠️ कृपया आधी स्टोरी पेस्ट करा!"); return; }
+  if (!story) { setStatus("⚠️ आधी स्टोरी टाका!"); return; }
 
   const ratio = document.getElementById('ratioSelect').value;
   const style = document.getElementById('styleSelect').value;
@@ -160,23 +173,22 @@ async function startGeneration() {
 
   document.getElementById('genBtn').disabled = true;
   document.getElementById('saveBtn').style.display = 'none';
-  const scenes = splitStoryIntoScenes(story);
+  const scenes = splitStory(story);
   const scenesBox = document.getElementById('scenesBox');
   scenesBox.innerHTML = '';
 
-  const loadedScenes = [];
+  const clips = [];
   for (let i = 0; i < scenes.length; i++) {
-    setStatus("🎨 AI इमेज तयार होत आहे: सीन " + (i + 1) + " / " + scenes.length + "...");
-    const prompt = scenes[i] + ", " + style + ", no text, high detail";
-    const img = await loadAIImage(prompt, canvas.width, canvas.height);
-    loadedScenes.push({ text: scenes[i], img: img });
+    setStatus("🎥 AI व्हिडिओ क्लिप जनरेट होत आहे: सीन " + (i + 1) + "/" + scenes.length + " (३०-४५ सेकंद लागतील)...");
+    const vidEl = await fetchAIVideoClip(scenes[i] + ", " + style);
+    clips.push({ text: scenes[i], video: vidEl });
     const div = document.createElement('div');
     div.className = 'scene-item';
-    div.innerText = "सीन " + (i + 1) + ": " + scenes[i];
+    div.innerText = "सीन " + (i + 1) + (vidEl ? " (✅ Real AI Video)" : " (⚡ Live Motion)") + ": " + scenes[i];
     scenesBox.appendChild(div);
   }
 
-  setStatus("🎬 व्हिडिओ रेंडरिंग व व्हॉइस सिंक सुरू आहे...");
+  setStatus("🎬 सर्व व्हिडिओ क्लिप्स आणि आवाज एकत्र करत आहे...");
   const stream = canvas.captureStream(30);
   const chunks = [];
   const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
@@ -185,41 +197,52 @@ async function startGeneration() {
     finalVideoBlob = new Blob(chunks, { type: 'video/webm' });
     document.getElementById('saveBtn').style.display = 'block';
     document.getElementById('genBtn').disabled = false;
-    setStatus("✅ व्हिडिओ तयार आहे! खालील बटण दाबून सेव्ह करा.");
+    setStatus("✅ संपूर्ण AI स्टोरी व्हिडिओ तयार आहे!");
   };
 
   recorder.start();
 
-  for (let i = 0; i < loadedScenes.length; i++) {
-    const item = loadedScenes[i];
+  for (let i = 0; i < clips.length; i++) {
+    const item = clips[i];
+    if (item.video) { item.video.currentTime = 0; item.video.play(); }
+
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(item.text);
-      utter.lang = lang;
-      utter.rate = 0.95;
-      window.speechSynthesis.speak(utter);
+      const u = new SpeechSynthesisUtterance(item.text);
+      u.lang = lang; u.rate = 0.95;
+      window.speechSynthesis.speak(u);
     }
 
-    const totalFrames = secPerScene * 30;
-    for (let f = 0; f < totalFrames; f++) {
-      const progress = f / totalFrames;
-      const scale = 1.0 + progress * 0.12;
-      const w = canvas.width * scale;
-      const h = canvas.height * scale;
-      const offsetX = (canvas.width - w) / 2;
-      const offsetY = (canvas.height - h) / 2;
+    const frames = secPerScene * 30;
+    for (let f = 0; f < frames; f++) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(item.img, offsetX, offsetY, w, h);
+      if (item.video && item.video.readyState >= 2) {
+        ctx.drawImage(item.video, 0, 0, canvas.width, canvas.height);
+      } else {
+        // Real-time particle & light-beam motion fallback (no static images)
+        const t = f * 0.08;
+        const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        g.addColorStop(0, '#020617');
+        g.addColorStop(0.5 + Math.sin(t)*0.2, '#1e1b4b');
+        g.addColorStop(1, '#090d16');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (let p = 0; p < 30; p++) {
+          const px = ((p * 97 + f * 3) % canvas.width);
+          const py = ((p * 53 + Math.sin(t + p) * 40 + canvas.height) % canvas.height);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
 
-      // Dark gradient at bottom for crisp subtitles
-      const grad = ctx.createLinearGradient(0, canvas.height * 0.65, 0, canvas.height);
+      const grad = ctx.createLinearGradient(0, canvas.height * 0.68, 0, canvas.height);
       grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.88)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.9)');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, canvas.height * 0.65, canvas.width, canvas.height * 0.35);
+      ctx.fillRect(0, canvas.height * 0.68, canvas.width, canvas.height * 0.32);
 
-      // Subtitle styling
       const fontSize = ratio === '9:16' ? 28 : 26;
       ctx.font = 'bold ' + fontSize + 'px sans-serif';
       ctx.textAlign = 'center';
@@ -230,8 +253,8 @@ async function startGeneration() {
 
       await new Promise(r => setTimeout(r, 33));
     }
+    if (item.video) item.video.pause();
   }
-
   recorder.stop();
 }
 
@@ -240,23 +263,14 @@ function downloadVideo() {
   const reader = new FileReader();
   reader.onloadend = function() {
     if (window.ReactNativeWebView) {
-      window.ReactNativeWebView.postMessage(JSON.stringify({
-        type: 'SAVE_VIDEO',
-        base64: reader.result.split(',')[1]
-      }));
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(finalVideoBlob);
-      a.download = 'YASH_AI_Story_' + Date.now() + '.webm';
-      a.click();
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'SAVE_VIDEO', base64: reader.result.split(',')[1] }));
     }
   };
   reader.readAsDataURL(finalVideoBlob);
 }
 </script>
 </body>
-</html>
-`;
+</html>`;
 
 export default function App() {
   const webRef = useRef(null);
