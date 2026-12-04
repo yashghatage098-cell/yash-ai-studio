@@ -1,9 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, SafeAreaView, StatusBar, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Speech from 'expo-speech';
+import { Asset } from 'expo-asset';
 
 const HTML_PAGE = `<!DOCTYPE html>
 <html lang="mr">
@@ -25,8 +26,9 @@ const HTML_PAGE = `<!DOCTYPE html>
   .row { display: flex; gap: 10px; margin-top: 10px; }
   .col { flex: 1; }
   select { width: 100%; padding: 10px; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px; font-size: 13px; }
-  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; margin-top: 12px; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; margin-top: 10px; }
   .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
+  .btn-danger { background: #dc2626; color: #fff; display: none; }
   .btn-success { background: #16a34a; color: #fff; display: none; }
   .status { margin-top: 10px; font-size: 13px; color: #fbbf24; text-align: center; font-weight: bold; }
   .canvas-wrap { display: flex; justify-content: center; margin-top: 10px; }
@@ -37,14 +39,14 @@ const HTML_PAGE = `<!DOCTYPE html>
 <body>
   <div class="header">
     <h1>🎬 YASH AI 3D Cinema Studio</h1>
-    <p>4s Fast Cuts • Auto 1-Min (60s) Video • Zero Orange Glitch • Sound + Voice</p>
+    <p>Offline APK 3D Models • Single-GPU Zero-Black-Screen • AI Voice + 1-Min Video</p>
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:8px;">
       <button type="button" id="autoHorrorBtn" style="flex:1;padding:8px;border-radius:8px;border:1px solid #38bdf8;background:#1e293b;color:#38bdf8;font-size:11px;font-weight:bold;">👻 १ मिनिट हॉरर स्टोरी</button>
       <button type="button" id="autoHistBtn" style="flex:1;padding:8px;border-radius:8px;border:1px solid #f59e0b;background:#1e293b;color:#fbbf24;font-size:11px;font-weight:bold;">🚩 १ मिनिट ऐतिहासिक स्टोरी</button>
     </div>
-    <label>१. कोणतीही स्टोरी पेस्ट करा (अ‍ॅप आपोआप १ मिनिटाचा व्हिडिओ बनवेल):</label>
+    <label>१. कोणतीही स्टोरी पेस्ट करा (१+ मिनिट व्हिडिओसाठी):</label>
     <textarea id="storyInput" placeholder="इथे स्टोरी पेस्ट करा किंवा वरील बटण दाबा..."></textarea>
 
     <div class="row">
@@ -70,7 +72,7 @@ const HTML_PAGE = `<!DOCTYPE html>
       <div class="col">
         <label>४. प्रति सीन वेळ:</label>
         <select id="secSelect">
-          <option value="4" selected>४ सेकंद (Fast Cut - 15 Scenes = 1 Min)</option>
+          <option value="4" selected>४ सेकंद (15 Scenes = 1 Min)</option>
           <option value="5">५ सेकंद</option>
           <option value="6">६ सेकंद</option>
         </select>
@@ -86,12 +88,13 @@ const HTML_PAGE = `<!DOCTYPE html>
     </div>
 
     <div style="margin-top: 10px;">
-      <label>६. Sarvam AI Voice Key (ऐच्छिक — खरा AI मानवी आवाज रेकॉर्ड करण्यासाठी):</label>
-      <input id="sarvamKey" type="password" placeholder="रिकामे ठेवले तरी साउंड + व्हॉइस आपोआप चालेल" />
+      <label>६. Sarvam AI Voice Key (ऐच्छिक — अजून क्लिअर AI आवाजासाठी):</label>
+      <input id="sarvamKey" type="password" placeholder="रिकामे ठेवले तरी इनबिल्ट AI व्हॉइस चालेल" />
     </div>
 
     <button class="btn btn-primary" id="genBtn">🎬 १ मिनिट (4s/सीन) 3D व्हिडिओ बनवा</button>
-    <div class="status" id="statusText">✅ 4s Fast-Cut Engine आणि 1-Min Auto Generator रेडी!</div>
+    <button class="btn btn-danger" id="stopBtn">⏹️ थांबवा / रिसेट करा (नवीन व्हिडिओसाठी)</button>
+    <div class="status" id="statusText">⏳ ऑफलाईन 3D मॉडेल्स लोड होत आहेत...</div>
   </div>
 
   <div class="card">
@@ -107,15 +110,62 @@ const HTML_PAGE = `<!DOCTYPE html>
 
 const ENGINE_JS = `
 (function() {
-  if (window.__fast4sEngine) return;
-  window.__fast4sEngine = true;
+  if (window.__master3DEngine) return;
+  window.__master3DEngine = true;
 
   var finalBlob = null;
+  var cancelRender = false;
+  var sharedRenderer = null;
+  var sharedGLCanvas = null;
+
+  var OFFLINE_MODELS = { hero: null, char2: null, horse: null, bird: null };
+  var RAW_B64 = { hero: '', char2: '', horse: '', bird: '' };
+
   var genBtn = document.getElementById('genBtn');
+  var stopBtn = document.getElementById('stopBtn');
   var saveBtn = document.getElementById('saveBtn');
   var statusText = document.getElementById('statusText');
 
   function setStatus(m) { statusText.innerText = m; }
+
+  // Receive offline GLB base64 chunks safely from React Native Asset loader
+  window.receiveOfflineModel = function(key, b64) {
+    RAW_B64[key] = b64;
+    setStatus('✅ ऑफलाईन 3D मॉडेल लोड झाले: ' + key.toUpperCase());
+  };
+
+  function decodeB64ToGLTF(THREE, b64) {
+    return new Promise(function(resolve) {
+      if (!b64 || !THREE.GLTFLoader) { resolve(null); return; }
+      try {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var loader = new THREE.GLTFLoader();
+        loader.parse(bytes.buffer, '', function(gltf) { resolve(gltf); }, function() { resolve(null); });
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function loadGLTFWithFallback(THREE, key, cdnUrl) {
+    return new Promise(async function(resolve) {
+      if (OFFLINE_MODELS[key]) { resolve(OFFLINE_MODELS[key]); return; }
+      if (RAW_B64[key] && RAW_B64[key].length > 100) {
+        var parsed = await decodeB64ToGLTF(THREE, RAW_B64[key]);
+        if (parsed) { OFFLINE_MODELS[key] = parsed; resolve(parsed); return; }
+      }
+      if (!THREE.GLTFLoader) { resolve(null); return; }
+      var done = false;
+      var loader = new THREE.GLTFLoader();
+      loader.setCrossOrigin('anonymous');
+      loader.load(cdnUrl, function(gltf) {
+        if (!done) { done = true; OFFLINE_MODELS[key] = gltf; resolve(gltf); }
+      }, undefined, function() {
+        if (!done) { done = true; resolve(null); }
+      });
+      setTimeout(function() { if (!done) { done = true; resolve(null); } }, 5000);
+    });
+  }
 
   var hBtn = document.getElementById('autoHorrorBtn');
   var fBtn = document.getElementById('autoHistBtn');
@@ -144,30 +194,6 @@ const ENGINE_JS = `
     setStatus("✅ १ मिनिटाची ऐतिहासिक स्टोरी भरली आहे!");
   };
 
-  // Safe, Non-Glitching GLB Models (No Fox SkinnedMesh bug!)
-  var MODEL_URLS = {
-    hero: "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb",
-    horse: "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Horse.glb",
-    bird: "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Flamingo.glb"
-  };
-
-  function loadGLTF(THREE, url) {
-    return new Promise(function(resolve) {
-      if (!THREE.GLTFLoader) { resolve(null); return; }
-      var done = false;
-      var loader = new THREE.GLTFLoader();
-      loader.setCrossOrigin('anonymous');
-      loader.load(
-        url,
-        function(gltf) { if (!done) { done = true; resolve(gltf); } },
-        undefined,
-        function() { if (!done) { done = true; resolve(null); } }
-      );
-      setTimeout(function() { if (!done) { done = true; resolve(null); } }, 6000);
-    });
-  }
-
-  // Clean 3D Dog/Wolf/Tiger model (Never scales into camera!)
   function buildClean3DAnimal(THREE, isTiger) {
     var g = new THREE.Group();
     var furMat = new THREE.MeshStandardMaterial({ color: isTiger ? 0xd97706 : 0x1e293b, roughness: 0.7 });
@@ -177,11 +203,7 @@ const ENGINE_JS = `
     head.position.set(0, 0.78, 0.55);
     var snout = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.25), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
     snout.position.set(0, 0.72, 0.82);
-    var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.45, 8), furMat);
-    tail.rotation.x = -0.6;
-    tail.position.set(0, 0.68, -0.58);
-    g.add(body, head, snout, tail);
-
+    g.add(body, head, snout);
     var legs = [];
     [[-0.14, 0.25, 0.32], [0.14, 0.25, 0.32], [-0.14, 0.25, -0.32], [0.14, 0.25, -0.32]].forEach(function(p) {
       var l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.48, 8), furMat);
@@ -243,7 +265,6 @@ const ENGINE_JS = `
     };
   }
 
-  // Expand short story automatically so total video hits 60s+ (1 Minute) with 4s dynamic camera cuts
   function build1MinTimeline(rawLines, secPerScene, targetSec) {
     var list = rawLines.map(function(txt, idx) {
       return { text: txt, shot: idx % 3 };
@@ -256,6 +277,28 @@ const ENGINE_JS = `
       out.push({ text: src, shot: i % 3 });
     }
     return out;
+  }
+
+  // Dual Voice + Sound Engine (Speaks aloud + Records Audio into Video!)
+  function speakOutLoud(text, lang, gender) {
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = lang || 'hi-IN';
+        u.pitch = gender === 'female' ? 1.2 : 0.9;
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+    if (window.ReactNativeWebView) {
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        type: 'SPEAK',
+        text: text,
+        lang: lang,
+        pitch: gender === 'female' ? 1.2 : 0.9
+      }));
+    }
   }
 
   function createRecordedSoundEngine() {
@@ -271,8 +314,6 @@ const ENGINE_JS = `
         try {
           if (ctx.state === 'suspended') await ctx.resume();
           var now = ctx.currentTime;
-
-          // Rich Cinematic Background Chord + Subtle Narration Pulse (Recorded in Video!)
           var freqs = isNight ? [98.0, 116.5, 146.8] : [130.8, 164.8, 196.0];
           freqs.forEach(function(fq, idx) {
             var osc = ctx.createOscillator();
@@ -280,8 +321,8 @@ const ENGINE_JS = `
             osc.type = idx === 0 ? 'triangle' : 'sine';
             osc.frequency.setValueAtTime(fq, now);
             g.gain.setValueAtTime(0.001, now);
-            g.gain.linearRampToValueAtTime(0.06, now + 0.3);
-            g.gain.setValueAtTime(0.05, now + durationSec - 0.4);
+            g.gain.linearRampToValueAtTime(0.055, now + 0.3);
+            g.gain.setValueAtTime(0.045, now + durationSec - 0.4);
             g.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
             osc.connect(g);
             g.connect(ctx.destination);
@@ -419,304 +460,322 @@ const ENGINE_JS = `
     }
   }
 
+  stopBtn.onclick = function() {
+    cancelRender = true;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    if (window.ReactNativeWebView) {
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'STOP_SPEAK' }));
+    }
+    genBtn.disabled = false;
+    stopBtn.style.display = 'none';
+    setStatus('⏹️ थांबवले! आता तुम्ही नवीन व्हिडिओ बनवू शकता.');
+  };
+
   genBtn.onclick = async function() {
     var story = document.getElementById('storyInput').value.trim();
     if (!story) { setStatus('⚠️ कृपया आधी स्टोरी पेस्ट करा!'); return; }
-    if (typeof THREE === 'undefined') { setStatus('⚠️ Three.js लोड होत आहे, कृपया इंटरनेट तपासा!'); return; }
+    if (typeof THREE === 'undefined') { setStatus('⚠️ Three.js लोड होत आहे, कृपया २ सेकंद थांबा!'); return; }
 
-    var ratio = document.getElementById('ratioSelect').value;
-    var voiceCfg = document.getElementById('voiceSelect').value.split('|');
-    var voiceLang = voiceCfg[0];
-    var voiceGender = voiceCfg[1];
-    var secPerScene = parseInt(document.getElementById('secSelect').value, 10) || 4;
-    var targetSec = parseInt(document.getElementById('targetMinSelect').value, 10) || 60;
-    var sarvamKey = document.getElementById('sarvamKey').value.trim();
-
+    cancelRender = false;
     genBtn.disabled = true;
+    stopBtn.style.display = 'block';
     saveBtn.style.display = 'none';
-    setStatus('⏳ 3D मॉडेल्स लोड होत आहेत (५ सेकंद थांबा)...');
 
-    var loaded = await Promise.all([
-      loadGLTF(THREE, MODEL_URLS.hero),
-      loadGLTF(THREE, MODEL_URLS.horse),
-      loadGLTF(THREE, MODEL_URLS.bird)
-    ]);
-    var heroGLTF = loaded[0], horseGLTF = loaded[1], birdGLTF = loaded[2];
-
-    var outCanvas = document.getElementById('outCanvas');
-    var outCtx = outCanvas.getContext('2d');
-    if (ratio === '9:16') { outCanvas.width = 480; outCanvas.height = 854; }
-    else { outCanvas.width = 854; outCanvas.height = 480; }
-
-    var glCanvas = document.createElement('canvas');
-    glCanvas.width = outCanvas.width;
-    glCanvas.height = outCanvas.height;
-    var renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true });
-    renderer.setSize(outCanvas.width, outCanvas.height);
-
-    var raw = story.split(/[.!?।\\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
-    var baseLines = raw.length ? raw : [story];
-    var timeline = build1MinTimeline(baseLines, secPerScene, targetSec);
-    var totalSeconds = timeline.length * secPerScene;
-
-    var scenesBox = document.getElementById('scenesBox');
-    scenesBox.innerHTML = '';
-    for (var k = 0; k < timeline.length; k++) {
-      var info = analyzeScene(timeline[k].text);
-      var d = document.createElement('div');
-      d.className = 'scene-item';
-      d.innerText = 'सीन ' + (k + 1) + ' (' + secPerScene + 's) [' + info.world.toUpperCase() + ']: ' + timeline[k].text;
-      scenesBox.appendChild(d);
-    }
-
-    var soundEngine = createRecordedSoundEngine();
-    var chunks = [];
     var recorder = null;
     try {
-      var vStream = outCanvas.captureStream(24);
-      if (soundEngine && soundEngine.dest) {
-        soundEngine.dest.stream.getAudioTracks().forEach(function(tr) { vStream.addTrack(tr); });
+      var ratio = document.getElementById('ratioSelect').value;
+      var voiceCfg = document.getElementById('voiceSelect').value.split('|');
+      var voiceLang = voiceCfg[0];
+      var voiceGender = voiceCfg[1];
+      var secPerScene = parseInt(document.getElementById('secSelect').value, 10) || 4;
+      var targetSec = parseInt(document.getElementById('targetMinSelect').value, 10) || 60;
+      var sarvamKey = document.getElementById('sarvamKey').value.trim();
+
+      setStatus('⏳ 3D मॉडेल्स तयार होत आहेत...');
+      var loaded = await Promise.all([
+        loadGLTFWithFallback(THREE, 'hero', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb"),
+        loadGLTFWithFallback(THREE, 'char2', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/RobotExpressive/RobotExpressive.glb"),
+        loadGLTFWithFallback(THREE, 'horse', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Horse.glb"),
+        loadGLTFWithFallback(THREE, 'bird', "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Flamingo.glb")
+      ]);
+      var heroGLTF = loaded[0], char2GLTF = loaded[1], horseGLTF = loaded[2], birdGLTF = loaded[3];
+
+      var outCanvas = document.getElementById('outCanvas');
+      var outCtx = outCanvas.getContext('2d');
+      if (ratio === '9:16') { outCanvas.width = 480; outCanvas.height = 854; }
+      else { outCanvas.width = 854; outCanvas.height = 480; }
+
+      // Single Reused WebGLRenderer (Fixes Black Screen on Scene 4+!)
+      if (!sharedGLCanvas) sharedGLCanvas = document.createElement('canvas');
+      sharedGLCanvas.width = outCanvas.width;
+      sharedGLCanvas.height = outCanvas.height;
+      if (!sharedRenderer) {
+        sharedRenderer = new THREE.WebGLRenderer({ canvas: sharedGLCanvas, antialias: true, preserveDrawingBuffer: true });
       }
-      recorder = new MediaRecorder(vStream);
-      recorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
-      recorder.onstop = function() {
-        finalBlob = new Blob(chunks, { type: 'video/webm' });
-        saveBtn.style.display = 'block';
-        genBtn.disabled = false;
-        setStatus('✅ ' + totalSeconds + ' सेकंदांचा (१+ मिनिट) साउंड + 3D व्हिडिओ रेडी!');
-      };
-      recorder.start(500);
-    } catch (e) { recorder = null; }
+      sharedRenderer.setSize(outCanvas.width, outCanvas.height);
 
-    var fps = 24;
-    var lastSpoken = '';
-    for (var s = 0; s < timeline.length; s++) {
-      var item = timeline[s];
-      var lineText = item.text;
-      var sc = analyzeScene(lineText);
-      setStatus('🎬 सीन ' + (s + 1) + '/' + timeline.length + ' (' + ((s + 1) * secPerScene) + 's/' + totalSeconds + 's)...');
+      var raw = story.split(/[.!?।\\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
+      var baseLines = raw.length ? raw : [story];
+      var timeline = build1MinTimeline(baseLines, secPerScene, targetSec);
+      var totalSeconds = timeline.length * secPerScene;
 
-      if (soundEngine) {
-        await soundEngine.playCinematicTrack(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.isNight);
-      }
-      if (lineText !== lastSpoken && window.ReactNativeWebView) {
-        lastSpoken = lineText;
-        window.ReactNativeWebView.postMessage(JSON.stringify({
-          type: 'SPEAK',
-          text: lineText,
-          lang: voiceLang,
-          pitch: voiceGender === 'female' ? 1.2 : 0.9
-        }));
+      var scenesBox = document.getElementById('scenesBox');
+      scenesBox.innerHTML = '';
+      for (var k = 0; k < timeline.length; k++) {
+        var info = analyzeScene(timeline[k].text);
+        var d = document.createElement('div');
+        d.className = 'scene-item';
+        d.innerText = 'सीन ' + (k + 1) + ' (' + secPerScene + 's) [' + info.world.toUpperCase() + ']: ' + timeline[k].text;
+        scenesBox.appendChild(d);
       }
 
-      var scene3D = new THREE.Scene();
-      var skyHex = sc.world === 'room' ? 0x1e293b : (sc.isNight ? 0x020617 : (sc.isSunset ? 0xf97316 : 0x38bdf8));
-      scene3D.background = new THREE.Color(skyHex);
-      scene3D.fog = new THREE.FogExp2(skyHex, sc.isNight ? 0.032 : 0.012);
-
-      var camera = new THREE.PerspectiveCamera(50, outCanvas.width / outCanvas.height, 0.1, 100);
-      camera.position.set(0, 2.3, 6.2);
-      camera.lookAt(0, 1.2, 0);
-
-      var ambLight = new THREE.AmbientLight(sc.isNight ? 0x94a3b8 : 0xffffff, sc.isNight ? 1.25 : 1.75);
-      var dirLight = new THREE.DirectionalLight(sc.isNight ? 0xfef9c3 : 0xfffbeb, sc.isNight ? 1.6 : 2.1);
-      dirLight.position.set(4, 10, 6);
-      scene3D.add(ambLight, dirLight);
-
-      var groundMap = {
-        road_bike: 0x1e293b, road_car: 0x1e293b, room: 0x44403c,
-        water: 0x0284c7, fort: 0x78350f, city: 0x334155,
-        graveyard: 0x1f2937, forest: 0x064e3b, village: 0x15803d
-      };
-      var ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 80), new THREE.MeshStandardMaterial({ color: groundMap[sc.world] || 0x15803d }));
-      ground.rotation.x = -Math.PI / 2;
-      scene3D.add(ground);
-
-      var movingProps = [];
-      if (sc.world === 'room') {
-        var backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-        backWall.position.set(0, 3, -3.5);
-        var door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.2, 0.2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-        door.position.set(1.8, 1.6, -3.3);
-        scene3D.add(backWall, door);
-      } else if (sc.world === 'fort') {
-        var fortWall = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 1.2), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-        fortWall.position.set(0, 2.5, -5.5);
-        var flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-        flagPole.position.set(0, 6, -5.5);
-        var bhagwa = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 4), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
-        bhagwa.rotation.z = -Math.PI / 2;
-        bhagwa.position.set(0.6, 7, -5.5);
-        scene3D.add(fortWall, flagPole, bhagwa);
-      } else {
-        for (var t = 0; t < 16; t++) {
-          var propMesh;
-          if (sc.world === 'city') {
-            var bh = 3 + (t % 4) * 1.4;
-            propMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, bh, 1.8), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-            propMesh.position.set((t % 2 === 0 ? -3.8 : 3.8), bh / 2, -t * 4.2);
-          } else if (sc.world === 'graveyard') {
-            propMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 0.25), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-            propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0.65, -t * 3.5);
-          } else {
-            propMesh = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.6, 8), new THREE.MeshStandardMaterial({ color: sc.isNight ? 0x022c22 : 0x166534 }));
-            propMesh.position.set((t % 2 === 0 ? -3.4 : 3.4), 1.8, -t * 3.5);
+      var soundEngine = createRecordedSoundEngine();
+      var chunks = [];
+      try {
+        var vStream = outCanvas.captureStream(24);
+        if (soundEngine && soundEngine.dest) {
+          soundEngine.dest.stream.getAudioTracks().forEach(function(tr) { vStream.addTrack(tr); });
+        }
+        recorder = new MediaRecorder(vStream);
+        recorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = function() {
+          if (!cancelRender && chunks.length > 0) {
+            finalBlob = new Blob(chunks, { type: 'video/webm' });
+            saveBtn.style.display = 'block';
+            setStatus('✅ ' + totalSeconds + ' सेकंदांचा (१+ मिनिट) साउंड + 3D व्हिडिओ रेडी!');
           }
-          scene3D.add(propMesh);
-          movingProps.push(propMesh);
+        };
+        recorder.start(500);
+      } catch (e) { recorder = null; }
+
+      var fps = 24;
+      for (var s = 0; s < timeline.length; s++) {
+        if (cancelRender) break;
+        var item = timeline[s];
+        var lineText = item.text;
+        var sc = analyzeScene(lineText);
+        setStatus('🎬 सीन ' + (s + 1) + '/' + timeline.length + ' (' + ((s + 1) * secPerScene) + 's/' + totalSeconds + 's)...');
+
+        speakOutLoud(lineText, voiceLang, voiceGender);
+        if (soundEngine) {
+          await soundEngine.playCinematicTrack(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.isNight);
         }
-      }
 
-      var mixers = [];
-      var bikeObj = null, carObj = null, ghostObj = null, animalObj = null, horseObj = null, birdObj = null;
+        var scene3D = new THREE.Scene();
+        var skyHex = sc.world === 'room' ? 0x1e293b : (sc.isNight ? 0x020617 : (sc.isSunset ? 0xf97316 : 0x38bdf8));
+        scene3D.background = new THREE.Color(skyHex);
+        scene3D.fog = new THREE.FogExp2(skyHex, sc.isNight ? 0.03 : 0.012);
 
-      if (sc.world === 'road_bike') {
-        bikeObj = build3DBike(THREE, heroGLTF);
-        scene3D.add(bikeObj);
-      } else if (sc.world === 'road_car') {
-        carObj = build3DCar(THREE, sc.hasPolice);
-        scene3D.add(carObj);
-      } else {
-        var heroObj = (heroGLTF && heroGLTF.scene) ? heroGLTF.scene.clone() : makeFallbackHuman(THREE, 0x2563eb, 0x1e3a8a);
-        heroObj.scale.set(1.2, 1.2, 1.2);
-        heroObj.rotation.y = Math.PI;
-        heroObj.position.set(-0.5, 0, 0.3);
-        scene3D.add(heroObj);
-        if (heroGLTF && heroGLTF.animations && heroGLTF.animations.length > 0) {
-          var m1 = new THREE.AnimationMixer(heroObj);
-          var clip1 = heroGLTF.animations[3] || heroGLTF.animations[1] || heroGLTF.animations[0];
-          m1.clipAction(clip1).play();
-          mixers.push(m1);
-        }
-      }
+        var camera = new THREE.PerspectiveCamera(50, outCanvas.width / outCanvas.height, 0.1, 100);
+        camera.position.set(0, 2.3, 6.2);
+        camera.lookAt(0, 1.2, 0);
 
-      if (sc.hasFemale || sc.hasGroup) {
-        var char2 = (heroGLTF && heroGLTF.scene) ? heroGLTF.scene.clone() : makeFallbackHuman(THREE, 0xec4899, 0x831843);
-        char2.scale.set(1.15, 1.15, 1.15);
-        char2.rotation.y = Math.PI;
-        char2.position.set(0.75, 0, 0.35);
-        scene3D.add(char2);
-        if (heroGLTF && heroGLTF.animations && heroGLTF.animations.length > 0) {
-          var m2 = new THREE.AnimationMixer(char2);
-          m2.clipAction(heroGLTF.animations[0]).play();
-          mixers.push(m2);
-        }
-      }
+        var ambLight = new THREE.AmbientLight(sc.isNight ? 0x94a3b8 : 0xffffff, sc.isNight ? 1.3 : 1.8);
+        var dirLight = new THREE.DirectionalLight(sc.isNight ? 0xfef9c3 : 0xfffbeb, sc.isNight ? 1.6 : 2.1);
+        dirLight.position.set(4, 10, 6);
+        scene3D.add(ambLight, dirLight);
 
-      if (sc.hasGhost) {
-        ghostObj = build3DGhost(THREE);
-        ghostObj.position.set(1.3, 0.3, -1.0);
-        scene3D.add(ghostObj);
-      }
+        var groundMap = {
+          road_bike: 0x1e293b, road_car: 0x1e293b, room: 0x44403c,
+          water: 0x0284c7, fort: 0x78350f, city: 0x334155,
+          graveyard: 0x1f2937, forest: 0x064e3b, village: 0x15803d
+        };
+        var ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 80), new THREE.MeshStandardMaterial({ color: groundMap[sc.world] || 0x15803d }));
+        ground.rotation.x = -Math.PI / 2;
+        scene3D.add(ground);
 
-      if (sc.hasAnimal) {
-        animalObj = buildClean3DAnimal(THREE, sc.isTiger);
-        animalObj.position.set(-1.1, 0, 0.8);
-        scene3D.add(animalObj);
-      }
-
-      if (sc.hasHorse && horseGLTF && horseGLTF.scene) {
-        horseObj = horseGLTF.scene.clone();
-        horseObj.scale.set(0.011, 0.011, 0.011);
-        horseObj.position.set(1.0, 0, 0.4);
-        scene3D.add(horseObj);
-        if (horseGLTF.animations && horseGLTF.animations.length > 0) {
-          var m4 = new THREE.AnimationMixer(horseObj);
-          m4.clipAction(horseGLTF.animations[0]).play();
-          mixers.push(m4);
-        }
-      }
-
-      if (sc.hasBirds && birdGLTF && birdGLTF.scene) {
-        birdObj = birdGLTF.scene.clone();
-        birdObj.scale.set(0.016, 0.016, 0.016);
-        birdObj.position.set(0, 3.0, -1.0);
-        scene3D.add(birdObj);
-        if (birdGLTF.animations && birdGLTF.animations.length > 0) {
-          var m5 = new THREE.AnimationMixer(birdObj);
-          m5.clipAction(birdGLTF.animations[0]).play();
-          mixers.push(m5);
-        }
-      }
-
-      var totalFrames = secPerScene * fps;
-      for (var f = 0; f < totalFrames; f++) {
-        mixers.forEach(function(mx) { mx.update(0.04); });
-
-        // Distinct Camera Angle per 4s Cut (Wide -> Side Orbit -> Close-up)
-        if (item.shot === 0) {
-          camera.position.x = Math.sin(f * 0.03) * 1.4;
-          camera.position.z = 6.2;
-          camera.lookAt(0, 1.25, 0);
-        } else if (item.shot === 1) {
-          camera.position.x = 2.2 - f * 0.015;
-          camera.position.z = 4.6;
-          camera.lookAt(0, 1.35, 0);
+        var movingProps = [];
+        if (sc.world === 'room') {
+          var backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+          backWall.position.set(0, 3, -3.5);
+          var door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.2, 0.2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          door.position.set(1.8, 1.6, -3.3);
+          scene3D.add(backWall, door);
+        } else if (sc.world === 'fort') {
+          var fortWall = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 1.2), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+          fortWall.position.set(0, 2.5, -5.5);
+          var flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+          flagPole.position.set(0, 6, -5.5);
+          var bhagwa = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 4), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+          bhagwa.rotation.z = -Math.PI / 2;
+          bhagwa.position.set(0.6, 7, -5.5);
+          scene3D.add(fortWall, flagPole, bhagwa);
         } else {
-          camera.position.x = -1.8 + f * 0.015;
-          camera.position.z = 5.0;
-          camera.lookAt(0, 1.3, 0);
+          for (var t = 0; t < 16; t++) {
+            var propMesh;
+            if (sc.world === 'city') {
+              var bh = 3 + (t % 4) * 1.4;
+              propMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, bh, 1.8), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+              propMesh.position.set((t % 2 === 0 ? -3.8 : 3.8), bh / 2, -t * 4.2);
+            } else if (sc.world === 'graveyard') {
+              propMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 0.25), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+              propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0.65, -t * 3.5);
+            } else {
+              propMesh = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.6, 8), new THREE.MeshStandardMaterial({ color: sc.isNight ? 0x022c22 : 0x166534 }));
+              propMesh.position.set((t % 2 === 0 ? -3.4 : 3.4), 1.8, -t * 3.5);
+            }
+            scene3D.add(propMesh);
+            movingProps.push(propMesh);
+          }
         }
 
-        if (sc.world === 'road_bike' || sc.world === 'road_car') {
-          movingProps.forEach(function(tr) {
-            tr.position.z += 0.38;
-            if (tr.position.z > 6) tr.position.z = -48;
-          });
-          if (bikeObj) {
-            bikeObj.position.y = Math.sin(f * 0.4) * 0.03;
-            bikeObj.userData.wFront.rotation.x += 0.35;
-            bikeObj.userData.wBack.rotation.x += 0.35;
+        var mixers = [];
+        var bikeObj = null, carObj = null, ghostObj = null, animalObj = null, horseObj = null, birdObj = null;
+
+        if (sc.world === 'road_bike') {
+          bikeObj = build3DBike(THREE, heroGLTF);
+          scene3D.add(bikeObj);
+        } else if (sc.world === 'road_car') {
+          carObj = build3DCar(THREE, sc.hasPolice);
+          scene3D.add(carObj);
+        } else {
+          var heroObj = (heroGLTF && heroGLTF.scene) ? heroGLTF.scene.clone() : makeFallbackHuman(THREE, 0x2563eb, 0x1e3a8a);
+          heroObj.scale.set(1.2, 1.2, 1.2);
+          heroObj.rotation.y = Math.PI;
+          heroObj.position.set(-0.5, 0, 0.3);
+          scene3D.add(heroObj);
+          if (heroGLTF && heroGLTF.animations && heroGLTF.animations.length > 0) {
+            var m1 = new THREE.AnimationMixer(heroObj);
+            var clip1 = heroGLTF.animations[3] || heroGLTF.animations[1] || heroGLTF.animations[0];
+            m1.clipAction(clip1).play();
+            mixers.push(m1);
           }
-          if (carObj) {
-            carObj.position.y = Math.sin(f * 0.35) * 0.02;
-            carObj.userData.wheels.forEach(function(w) { w.rotation.x += 0.35; });
-            if (carObj.userData.sirenR) {
-              carObj.userData.sirenR.visible = (f % 10 < 5);
-              carObj.userData.sirenB.visible = (f % 10 >= 5);
+        }
+
+        if (sc.hasFemale || sc.hasGroup) {
+          var c2Src = (char2GLTF && char2GLTF.scene) ? char2GLTF : heroGLTF;
+          var char2 = (c2Src && c2Src.scene) ? c2Src.scene.clone() : makeFallbackHuman(THREE, 0xec4899, 0x831843);
+          if (c2Src === char2GLTF) {
+            char2.scale.set(0.42, 0.42, 0.42);
+            char2.rotation.y = 0;
+          } else {
+            char2.scale.set(1.15, 1.15, 1.15);
+            char2.rotation.y = Math.PI;
+          }
+          char2.position.set(0.8, 0, 0.35);
+          scene3D.add(char2);
+          if (c2Src && c2Src.animations && c2Src.animations.length > 0) {
+            var m2 = new THREE.AnimationMixer(char2);
+            m2.clipAction(c2Src.animations[0]).play();
+            mixers.push(m2);
+          }
+        }
+
+        if (sc.hasGhost) {
+          ghostObj = build3DGhost(THREE);
+          ghostObj.position.set(1.3, 0.3, -1.0);
+          scene3D.add(ghostObj);
+        }
+
+        if (sc.hasAnimal) {
+          animalObj = buildClean3DAnimal(THREE, sc.isTiger);
+          animalObj.position.set(-1.1, 0, 0.8);
+          scene3D.add(animalObj);
+        }
+
+        if (sc.hasHorse && horseGLTF && horseGLTF.scene) {
+          horseObj = horseGLTF.scene.clone();
+          horseObj.scale.set(0.011, 0.011, 0.011);
+          horseObj.position.set(1.0, 0, 0.4);
+          scene3D.add(horseObj);
+          if (horseGLTF.animations && horseGLTF.animations.length > 0) {
+            var m4 = new THREE.AnimationMixer(horseObj);
+            m4.clipAction(horseGLTF.animations[0]).play();
+            mixers.push(m4);
+          }
+        }
+
+        if (sc.hasBirds && birdGLTF && birdGLTF.scene) {
+          birdObj = birdGLTF.scene.clone();
+          birdObj.scale.set(0.016, 0.016, 0.016);
+          birdObj.position.set(0, 3.0, -1.0);
+          scene3D.add(birdObj);
+          if (birdGLTF.animations && birdGLTF.animations.length > 0) {
+            var m5 = new THREE.AnimationMixer(birdObj);
+            m5.clipAction(birdGLTF.animations[0]).play();
+            mixers.push(m5);
+          }
+        }
+
+        var totalFrames = secPerScene * fps;
+        for (var f = 0; f < totalFrames; f++) {
+          if (cancelRender) break;
+          mixers.forEach(function(mx) { mx.update(0.04); });
+
+          if (item.shot === 0) {
+            camera.position.x = Math.sin(f * 0.03) * 1.4;
+            camera.position.z = 6.2;
+            camera.lookAt(0, 1.25, 0);
+          } else if (item.shot === 1) {
+            camera.position.x = 2.2 - f * 0.015;
+            camera.position.z = 4.6;
+            camera.lookAt(0, 1.35, 0);
+          } else {
+            camera.position.x = -1.8 + f * 0.015;
+            camera.position.z = 5.0;
+            camera.lookAt(0, 1.3, 0);
+          }
+
+          if (sc.world === 'road_bike' || sc.world === 'road_car') {
+            movingProps.forEach(function(tr) {
+              tr.position.z += 0.38;
+              if (tr.position.z > 6) tr.position.z = -48;
+            });
+            if (bikeObj) {
+              bikeObj.position.y = Math.sin(f * 0.4) * 0.03;
+              bikeObj.userData.wFront.rotation.x += 0.35;
+              bikeObj.userData.wBack.rotation.x += 0.35;
+            }
+            if (carObj) {
+              carObj.position.y = Math.sin(f * 0.35) * 0.02;
+              carObj.userData.wheels.forEach(function(w) { w.rotation.x += 0.35; });
+              if (carObj.userData.sirenR) {
+                carObj.userData.sirenR.visible = (f % 10 < 5);
+                carObj.userData.sirenB.visible = (f % 10 >= 5);
+              }
             }
           }
+
+          if (ghostObj) ghostObj.position.y = 0.4 + Math.sin(f * 0.12) * 0.25;
+          if (animalObj) {
+            animalObj.position.x = -1.1 + Math.sin(f * 0.07) * 0.75;
+            animalObj.userData.legs.forEach(function(l, li) {
+              l.rotation.x = Math.sin(f * 0.4 + li) * 0.5;
+            });
+          }
+          if (horseObj) horseObj.position.x = 1.0 - Math.sin(f * 0.05) * 0.7;
+          if (birdObj) {
+            birdObj.position.x = Math.sin(f * 0.05) * 2.0;
+            birdObj.position.y = 3.0 + Math.cos(f * 0.07) * 0.3;
+          }
+
+          sharedRenderer.render(scene3D, camera);
+          outCtx.drawImage(sharedGLCanvas, 0, 0, outCanvas.width, outCanvas.height);
+
+          var grad = outCtx.createLinearGradient(0, outCanvas.height * 0.68, 0, outCanvas.height);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, 'rgba(0,0,0,0.92)');
+          outCtx.fillStyle = grad;
+          outCtx.fillRect(0, outCanvas.height * 0.68, outCanvas.width, outCanvas.height * 0.32);
+
+          var fs = ratio === '9:16' ? 24 : 22;
+          outCtx.font = 'bold ' + fs + 'px sans-serif';
+          outCtx.textAlign = 'center';
+          outCtx.lineWidth = 5;
+          outCtx.strokeStyle = '#000000';
+          outCtx.fillStyle = '#fde047';
+          wrapLines(outCtx, lineText, outCanvas.width / 2, outCanvas.height * 0.83, outCanvas.width * 0.86, fs + 9);
+
+          await new Promise(function(res) { setTimeout(res, 40); });
         }
-
-        if (ghostObj) ghostObj.position.y = 0.4 + Math.sin(f * 0.12) * 0.25;
-        if (animalObj) {
-          animalObj.position.x = -1.1 + Math.sin(f * 0.07) * 0.75;
-          animalObj.userData.legs.forEach(function(l, li) {
-            l.rotation.x = Math.sin(f * 0.4 + li) * 0.5;
-          });
-        }
-        if (horseObj) horseObj.position.x = 1.0 - Math.sin(f * 0.05) * 0.7;
-        if (birdObj) {
-          birdObj.position.x = Math.sin(f * 0.05) * 2.0;
-          birdObj.position.y = 3.0 + Math.cos(f * 0.07) * 0.3;
-        }
-
-        renderer.render(scene3D, camera);
-        outCtx.drawImage(glCanvas, 0, 0, outCanvas.width, outCanvas.height);
-
-        var grad = outCtx.createLinearGradient(0, outCanvas.height * 0.68, 0, outCanvas.height);
-        grad.addColorStop(0, 'rgba(0,0,0,0)');
-        grad.addColorStop(1, 'rgba(0,0,0,0.92)');
-        outCtx.fillStyle = grad;
-        outCtx.fillRect(0, outCanvas.height * 0.68, outCanvas.width, outCanvas.height * 0.32);
-
-        var fs = ratio === '9:16' ? 24 : 22;
-        outCtx.font = 'bold ' + fs + 'px sans-serif';
-        outCtx.textAlign = 'center';
-        outCtx.lineWidth = 5;
-        outCtx.strokeStyle = '#000000';
-        outCtx.fillStyle = '#fde047';
-        wrapLines(outCtx, lineText, outCanvas.width / 2, outCanvas.height * 0.83, outCanvas.width * 0.86, fs + 9);
-
-        await new Promise(function(res) { setTimeout(res, 40); });
       }
-    }
 
-    if (recorder && recorder.state !== 'inactive') {
-      recorder.stop();
-    } else {
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+    } finally {
       genBtn.disabled = false;
-      setStatus('✅ ' + totalSeconds + ' सेकंदांचा 3D व्हिडिओ पूर्ण झाला!');
+      stopBtn.style.display = 'none';
     }
   };
 
@@ -740,10 +799,37 @@ true;
 export default function App() {
   const webRef = useRef(null);
 
+  const sendModelsToWebView = async () => {
+    try {
+      const items = [
+        { key: 'hero', mod: require('./assets/models/hero.glb') },
+        { key: 'char2', mod: require('./assets/models/char2.glb') },
+        { key: 'horse', mod: require('./assets/models/horse.glb') },
+        { key: 'bird', mod: require('./assets/models/bird.glb') },
+      ];
+      for (const it of items) {
+        const asset = Asset.fromModule(it.mod);
+        await asset.downloadAsync();
+        if (asset.localUri) {
+          const b64 = await FileSystem.readAsStringAsync(asset.localUri, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+          if (webRef.current && b64) {
+            webRef.current.injectJavaScript(
+              `window.receiveOfflineModel && window.receiveOfflineModel("${it.key}", "${b64}"); true;`
+            );
+          }
+        }
+      }
+    } catch (e) {}
+  };
+
   const handleMessage = async (event) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'SPEAK' && data.text) {
+      if (data.type === 'STOP_SPEAK') {
+        Speech.stop();
+      } else if (data.type === 'SPEAK' && data.text) {
         Speech.stop();
         const voices = await Speech.getAvailableVoicesAsync();
         const targetLang = data.lang || 'mr-IN';
@@ -777,6 +863,7 @@ export default function App() {
         ref={webRef}
         source={{ html: HTML_PAGE }}
         injectedJavaScript={ENGINE_JS}
+        onLoadEnd={sendModelsToWebView}
         originWhitelist={['*']}
         javaScriptEnabled={true}
         domStorageEnabled={true}
