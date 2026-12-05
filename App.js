@@ -157,13 +157,17 @@ const ENGINE_JS = `
     var heroRole = 'hero';
     if (/(king|maharaj|raja|prince|vikram|राजा|महाराज|विक्रम|राजकुमार)/.test(t)) heroRole = 'king';
     else if (hasPolice) heroRole = 'police';
+    else if (/(old man|grandpa|grandfather|grandma|grandmother|आज्जी|आजी|आजोबा|म्हातारा|म्हातारी|वृद्ध|दादाजी|दादी)/.test(t)) heroRole = 'elder';
+    else if (/(sage|sadhu|monk|guru|baba|साधू|ऋषी|गुरुजी|बाबा|संन्यासी)/.test(t)) heroRole = 'sage';
     else if (/(boy|child|kid|son|student|मुलगा|बाळ|विद्यार्थी|लड़का|बच्चा)/.test(t)) heroRole = 'kid';
     else if (/(thief|criminal|demon|villain|चोर|गुन्हेगार|राक्षस|डाकू)/.test(t)) heroRole = 'villain';
 
     var secondRole = null;
-    if (/\\s(girl|woman|she|her|mother|sister|wife|queen|मुलगी|मुलीने|स्त्री|बायको|आई|बहीण|राणी|लड़की|औरत)\\s/.test(t)) secondRole = 'female';
-    else if (/\\s(thief|enemy|villain|चोर|शत्रू|दुश्मन)\\s/.test(t)) secondRole = 'villain';
-    else if (/\\s(people|crowd|friend|friends|brother|two|men|army|soldier|soldiers|मित्र|भाऊ|दोघे|मावळे|लोक|सैनिक|दोस्त)\\s/.test(t)) secondRole = 'hero';
+    if (/\s(girl|woman|she|her|mother|sister|wife|queen|मुलगी|मुलीने|स्त्री|बायको|आई|बहीण|राणी|लड़की|औरत)\s/.test(t)) secondRole = 'female';
+    else if (/\s(old man|grandpa|grandma|आज्जी|आजी|आजोबा|म्हातारा|म्हातारी)\s/.test(t)) secondRole = 'elder';
+    else if (/\s(sage|sadhu|guru|साधू|ऋषी|गुरुजी)\s/.test(t)) secondRole = 'sage';
+    else if (/\s(thief|enemy|villain|चोर|शत्रू|दुश्मन)\s/.test(t)) secondRole = 'villain';
+    else if (/\s(people|crowd|friend|friends|brother|two|men|army|soldier|soldiers|मित्र|भाऊ|दोघे|मावळे|लोक|सैनिक|दोस्त)\s/.test(t)) secondRole = 'hero';
 
     var animalType = null;
     if (/(tiger|lion|वाघ|वाघाने|सिंह|शेर)/.test(t)) animalType = 'tiger';
@@ -172,6 +176,12 @@ const ENGINE_JS = `
     var horseType = null;
     if (/(white horse|पांढरा घोडा|पांढऱ्या घोड्या|सफेद घोड़ा)/.test(t)) horseType = 'white_horse';
     else if (/(horse|घोडा|घोड्यावरून|घोड़ा|अश्व)/.test(t)) horseType = 'horse';
+
+    var emotion = 'neutral';
+    if (/(scared|fear|afraid|terrified|trembling|घाबरला|घाबरली|भीती|थथर|डर गया)/.test(t)) emotion = 'scared';
+    else if (/(cry|crying|tears|weep|sad|रडू|रडत|अश्रू|दुःखी|रोने)/.test(t)) emotion = 'crying';
+    else if (/(angry|furious|shout|rage|रागाने|संताप|ओरडला|गुस्सा)/.test(t)) emotion = 'angry';
+    else if (/(happy|laugh|smile|joy|आनंद|हसू|खुश|हंसने)/.test(t)) emotion = 'happy';
 
     return {
       world: world,
@@ -186,6 +196,9 @@ const ENGINE_JS = `
       isBackView: /(back|turned away|पाठमोरी|मागे वळून|पीठ)/.test(t),
       hasCycle: /(cycle|bicycle|सायकल|सायकलवरून|सायकलीवर|साइकिल)/.test(t),
       hasBall: /(ball|football|cricket|चेंडू|बॉल|गेंद)/.test(t),
+      hasRain: /(rain|storm|thunder|lightning|पाऊस|पावसात|वादळ|वीज|बारिश)/.test(t),
+      hasTreasure: /(treasure|gold|money|coins|खजिना|सोने|सोन्याचे|पैसे|नाणी|खजाना)/.test(t),
+      emotion: emotion,
       isSunset: /(evening|sunset|dusk|morning|sunrise|संध्याकाळ|सूर्यास्त|सकाळ|शाम|सुबह)/.test(t),
       hasGhost: /(ghost|demon|shadow|spirit|witch|vetal|भूत|भुताने|वेताळ|सावली|आत्मा|चुड़ैल)/.test(t),
       hasPolice: hasPolice,
@@ -551,14 +564,30 @@ const ENGINE_JS = `
       ctx.stroke();
     }
 
-    // 5. Pro Hand-Drawn Indian Character Function (Natural Oval Face, Almond Eyes, Saree/Dhoti/Kurta, Back-View Support)
-    function drawProCharacter(cx, cy, role, walkPhase, isTalking, isWhiteSaree, isBack) {
+    // 5. Mega Pro Hand-Drawn Indian Character Function (All Roles + Emotions + Props)
+    function drawProCharacter(cx, cy, role, walkPhase, isTalking, isWhiteSaree, isBack, emo) {
       ctx.save();
+      var scaleChar = role === 'kid' ? 0.78 : (role === 'elder' ? 0.94 : 1.0);
+      ctx.translate(cx, cy + 85);
+      ctx.scale(scaleChar, scaleChar);
+      ctx.translate(-cx, -(cy + 85));
+
       ctx.lineWidth = 3.5;
       var isFem = (role === 'female' || isWhiteSaree);
       var isKing = (role === 'king');
-      var skinCol = isFem ? '#f1c29b' : '#dca372';
-      var outfitCol = isWhiteSaree ? '#f8fafc' : (isKing ? '#1e3a8a' : (isFem ? '#be185d' : (role === 'villain' ? '#18181b' : '#1d4ed8')));
+      var isPolice = (role === 'police');
+      var isElder = (role === 'elder');
+      var isSage = (role === 'sage');
+      var isVillain = (role === 'villain');
+
+      var skinCol = isFem ? '#f1c29b' : (isVillain ? '#cbd5e1' : '#dca372');
+      var outfitCol = isWhiteSaree ? '#f8fafc'
+                    : (isKing ? '#1e3a8a'
+                    : (isPolice ? '#b45309'
+                    : (isSage ? '#ea580c'
+                    : (isElder ? '#e2e8f0'
+                    : (isFem ? '#be185d'
+                    : (isVillain ? '#18181b' : '#1d4ed8'))))));
       var legSwing = Math.sin(walkPhase) * 6;
 
       // Neck
@@ -566,8 +595,8 @@ const ENGINE_JS = `
       ctx.fillRect(cx - 8, cy - 42, 16, 16);
       ctx.strokeRect(cx - 8, cy - 42, 16, 16);
 
-      // Lower Body (Flowing Saree Pleats for Woman / Dhoti-Trousers for Man)
-      if (isFem) {
+      // Lower Body (Saree / Dhoti / Khaki / Pants)
+      if (isFem || isSage) {
         ctx.fillStyle = outfitCol;
         ctx.beginPath();
         ctx.moveTo(cx - 26, cy + 22);
@@ -578,7 +607,6 @@ const ENGINE_JS = `
         ctx.fill();
         ctx.stroke();
 
-        // Saree Pleat Lines
         ctx.beginPath();
         ctx.moveTo(cx - 8, cy + 26);
         ctx.lineTo(cx - 12, cy + 88);
@@ -586,13 +614,12 @@ const ENGINE_JS = `
         ctx.lineTo(cx + 8, cy + 88);
         ctx.stroke();
       } else {
-        ctx.fillStyle = isKing ? '#f8fafc' : '#0f172a';
+        ctx.fillStyle = (isKing || isElder) ? '#f8fafc' : (isPolice ? '#92400e' : '#0f172a');
         ctx.fillRect(cx - 20, cy + 32 + legSwing, 15, 52);
         ctx.strokeRect(cx - 20, cy + 32 + legSwing, 15, 52);
         ctx.fillRect(cx + 5, cy + 32 - legSwing, 15, 52);
         ctx.strokeRect(cx + 5, cy + 32 - legSwing, 15, 52);
 
-        // Kolhapuri Chappals
         ctx.fillStyle = '#78350f';
         ctx.beginPath();
         ctx.ellipse(cx - 12, cy + 86 + legSwing, 12, 5, 0, 0, Math.PI * 2);
@@ -601,7 +628,7 @@ const ENGINE_JS = `
         ctx.stroke();
       }
 
-      // Upper Torso (Natural Sloped Shoulders Kurta / Blouse)
+      // Upper Torso
       ctx.fillStyle = outfitCol;
       ctx.beginPath();
       ctx.moveTo(cx - 26, cy - 30);
@@ -612,8 +639,12 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Saree Pallu Drape OR Royal Gold Sash
-      if (isFem) {
+      // Sash / Police Belt / Rudraksha Mala
+      if (isPolice) {
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(cx - 29, cy + 16, 58, 8);
+        ctx.strokeRect(cx - 29, cy + 16, 58, 8);
+      } else if (isFem) {
         ctx.strokeStyle = isWhiteSaree ? '#cbd5e1' : '#facc15';
         ctx.lineWidth = 6;
         ctx.beginPath();
@@ -622,8 +653,8 @@ const ENGINE_JS = `
         ctx.stroke();
         ctx.strokeStyle = '#090d16';
         ctx.lineWidth = 3.5;
-      } else {
-        ctx.strokeStyle = '#facc15';
+      } else if (!isVillain) {
+        ctx.strokeStyle = isSage ? '#78350f' : '#facc15';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(cx - 22, cy - 26);
@@ -633,7 +664,7 @@ const ENGINE_JS = `
         ctx.lineWidth = 3.5;
       }
 
-      // Natural Arms & Hands
+      // Arms & Hands
       var armSwing = Math.cos(walkPhase) * 7;
       ctx.strokeStyle = isFem ? skinCol : outfitCol;
       ctx.lineWidth = 11;
@@ -655,7 +686,25 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Natural Oval Head (Not a big round ball!)
+      // Role Props: Elder Walking Stick OR Thief Money Sack!
+      if (isElder) {
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx + 34, cy + 26 - armSwing);
+        ctx.lineTo(cx + 40, cy + 90);
+        ctx.stroke();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 3.5;
+      } else if (isVillain) {
+        ctx.fillStyle = '#a16207';
+        ctx.beginPath();
+        ctx.arc(cx - 44, cy + 8, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Head
       ctx.fillStyle = skinCol;
       ctx.beginPath();
       ctx.ellipse(cx, cy - 64, 24, 29, 0, 0, Math.PI * 2);
@@ -663,13 +712,11 @@ const ENGINE_JS = `
       ctx.stroke();
 
       if (isBack && isFem) {
-        // Back-View Long Flowing Black Hair (पाठमोरी स्त्री)
         ctx.fillStyle = '#090d16';
         ctx.beginPath();
         ctx.ellipse(cx, cy - 64, 25, 30, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-
         ctx.beginPath();
         ctx.moveTo(cx - 24, cy - 62);
         ctx.quadraticCurveTo(cx - 32, cy - 10, cx - 18, cy + 32);
@@ -687,8 +734,8 @@ const ENGINE_JS = `
         ctx.fill();
         ctx.stroke();
 
-        // Styled Hair / Royal Crown
-        ctx.fillStyle = isKing ? '#1d4ed8' : '#090d16';
+        // Hair / Turban / Police Cap / Sage Jata / Elder White Hair
+        ctx.fillStyle = isElder ? '#f1f5f9' : (isPolice ? '#92400e' : (isKing ? '#1d4ed8' : '#090d16'));
         ctx.beginPath();
         ctx.ellipse(cx, cy - 78, 25, 16, 0, Math.PI, 0);
         ctx.fill();
@@ -703,9 +750,27 @@ const ENGINE_JS = `
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-        } else if (isFem) {
-          // Side Bun / Long Hair behind shoulder
+        } else if (isPolice) {
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(cx - 24, cy - 84, 48, 6);
+        } else if (isSage) {
+          // Sage Top Bun (Jata) & Long White/Grey Beard
           ctx.fillStyle = '#090d16';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 96, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(cx - 18, cy - 52);
+          ctx.lineTo(cx, cy - 22);
+          ctx.lineTo(cx + 18, cy - 52);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (isFem) {
+          ctx.fillStyle = isElder ? '#f1f5f9' : '#090d16';
           ctx.beginPath();
           ctx.arc(cx + 22, cy - 50, 9, 0, Math.PI * 2);
           ctx.fill();
@@ -718,47 +783,76 @@ const ENGINE_JS = `
         ctx.arc(cx, cy - 74, 3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Natural Almond Eyes + Eyebrows (No glass-frame line between eyes!)
+        // Eyebrows based on Emotion (Angry slanted vs Scared raised vs Normal)
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(cx - 15, cy - 70);
-        ctx.quadraticCurveTo(cx - 9, cy - 73, cx - 4, cy - 70);
-        ctx.moveTo(cx + 4, cy - 70);
-        ctx.quadraticCurveTo(cx + 9, cy - 73, cx + 15, cy - 70);
+        if (emo === 'angry') {
+          ctx.moveTo(cx - 15, cy - 73);
+          ctx.lineTo(cx - 4, cy - 69);
+          ctx.moveTo(cx + 15, cy - 73);
+          ctx.lineTo(cx + 4, cy - 69);
+        } else if (emo === 'scared' || emo === 'crying') {
+          ctx.moveTo(cx - 15, cy - 69);
+          ctx.lineTo(cx - 4, cy - 74);
+          ctx.moveTo(cx + 15, cy - 69);
+          ctx.lineTo(cx + 4, cy - 74);
+        } else {
+          ctx.moveTo(cx - 15, cy - 70);
+          ctx.quadraticCurveTo(cx - 9, cy - 73, cx - 4, cy - 70);
+          ctx.moveTo(cx + 4, cy - 70);
+          ctx.quadraticCurveTo(cx + 9, cy - 73, cx + 15, cy - 70);
+        }
         ctx.stroke();
 
+        // Eyes
         ctx.fillStyle = '#ffffff';
+        var eyeR = emo === 'scared' ? 5.2 : 3.8;
         ctx.beginPath();
-        ctx.ellipse(cx - 9, cy - 64, 5.2, 3.8, 0, 0, Math.PI * 2);
-        ctx.ellipse(cx + 9, cy - 64, 5.2, 3.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - 9, cy - 64, 5.2, eyeR, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 9, cy - 64, 5.2, eyeR, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#090d16';
+        ctx.fillStyle = isVillain ? '#ef4444' : '#090d16';
         ctx.beginPath();
         ctx.arc(cx - 9, cy - 64, 2.3, 0, Math.PI * 2);
         ctx.arc(cx + 9, cy - 64, 2.3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Subtle Nose Bridge
+        // Tears if Crying OR Sweat Drop if Scared!
+        if (emo === 'crying') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(cx - 12, cy - 56 + (walkPhase % 6), 2.5, 0, Math.PI * 2);
+          ctx.arc(cx + 12, cy - 56 + (walkPhase % 6), 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (emo === 'scared') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.ellipse(cx - 20, cy - 72, 2.5, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Nose
         ctx.beginPath();
         ctx.moveTo(cx, cy - 63);
         ctx.lineTo(cx - 2.5, cy - 55);
         ctx.lineTo(cx + 2, cy - 54);
         ctx.stroke();
 
-        // Mustache for Men + Natural Talking Lips
-        if (!isFem) {
+        // Mustache for Men (except Kid/Sage)
+        if (!isFem && role !== 'kid' && !isSage) {
           ctx.beginPath();
           ctx.moveTo(cx - 12, cy - 49);
           ctx.quadraticCurveTo(cx, cy - 53, cx + 12, cy - 49);
           ctx.stroke();
         }
 
-        var mouthOpen = isTalking ? Math.abs(Math.sin(p * 40)) * 4 : 0.8;
+        // Mouth (Smiling vs Talking vs Scared O-mouth)
+        var mouthOpen = isTalking ? Math.abs(Math.sin(p * 40)) * 4 : (emo === 'scared' ? 3.5 : 0.8);
         ctx.fillStyle = isFem ? '#be123c' : '#991b1b';
         ctx.beginPath();
-        ctx.ellipse(cx, cy - 44, 6, 1.8 + mouthOpen, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy - 44, emo === 'happy' ? 8 : 6, 1.8 + mouthOpen, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -769,15 +863,15 @@ const ENGINE_JS = `
     // 6. Position Characters Naturally Based on Scene (e.g., White Saree Woman sitting/standing near Well!)
     if (scInfo.hasWhiteSaree && scInfo.hasWell) {
       // Hero watching from left, Mysterious White Saree Woman at the Well on right!
-      drawProCharacter(w * 0.28, h * 0.56 + Math.sin(p * 14) * 2, scInfo.heroRole, p * 12, true, false, false);
-      drawProCharacter(w * 0.66, h * 0.50 + Math.sin(p * 10) * 2, 'female', 0, false, true, scInfo.isBackView);
+      drawProCharacter(w * 0.28, h * 0.56 + Math.sin(p * 14) * 2, scInfo.heroRole, p * 12, true, false, false, scInfo.emotion);
+      drawProCharacter(w * 0.66, h * 0.50 + Math.sin(p * 10) * 2, 'female', 0, false, true, scInfo.isBackView, scInfo.emotion);
     } else {
       var heroX = scInfo.secondRole ? w * 0.35 : w * 0.5;
       var heroY = (scInfo.world === 'road_bike' || scInfo.hasCycle) ? h * 0.50 : h * 0.55 + Math.sin(p * 18) * 3;
-      drawProCharacter(heroX, heroY, scInfo.heroRole, p * 20, true, false, false);
+      drawProCharacter(heroX, heroY, scInfo.heroRole, p * 20, true, false, false, scInfo.emotion);
 
       if (scInfo.secondRole) {
-        drawProCharacter(w * 0.68, h * 0.55 + Math.cos(p * 18) * 3, scInfo.secondRole, p * 20 + 2, false, scInfo.hasWhiteSaree, scInfo.isBackView);
+        drawProCharacter(w * 0.68, h * 0.55 + Math.cos(p * 18) * 3, scInfo.secondRole, p * 20 + 2, false, scInfo.hasWhiteSaree, scInfo.isBackView, scInfo.emotion);
       }
     }
 
@@ -935,6 +1029,81 @@ const ENGINE_JS = `
       ctx.arc(gx - 8, gy - 4, 4, 0, Math.PI * 2);
       ctx.arc(gx + 8, gy - 4, 4, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 9B. Car / Police Jeep with Flashing Siren (कार / पोलीस गाडी)
+    if (scInfo.world === 'road_car') {
+      var carX = w * 0.5, carY = h * 0.62;
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = scInfo.hasPolice ? '#f8fafc' : '#0284c7';
+      ctx.fillRect(carX - 56, carY - 26, 112, 26);
+      ctx.strokeRect(carX - 56, carY - 26, 112, 26);
+      ctx.fillRect(carX - 34, carY - 46, 68, 20);
+      ctx.strokeRect(carX - 34, carY - 46, 68, 20);
+      if (scInfo.hasPolice) {
+        ctx.fillStyle = Math.sin(p * 35) > 0 ? '#ef4444' : '#3b82f6';
+        ctx.fillRect(carX - 10, carY - 54, 20, 8);
+        ctx.strokeRect(carX - 10, carY - 54, 20, 8);
+      }
+      [carX - 36, carX + 36].forEach(function(wx) {
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.arc(wx, carY + 2, 14, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 9C. Running Horse (घोडा / पांढरा घोडा)
+    if (scInfo.horseType) {
+      var hx = w * 0.24 + Math.sin(p * 14) * 14, hy = h * 0.60;
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = scInfo.horseType === 'white_horse' ? '#f8fafc' : '#78350f';
+      var hLeg = Math.sin(p * 26) * 7;
+      ctx.fillRect(hx - 24, hy + 14, 8, 28 + hLeg);
+      ctx.strokeRect(hx - 24, hy + 14, 8, 28 + hLeg);
+      ctx.fillRect(hx + 16, hy + 14, 8, 28 - hLeg);
+      ctx.strokeRect(hx + 16, hy + 14, 8, 28 - hLeg);
+      ctx.fillRect(hx - 30, hy - 14, 62, 30);
+      ctx.strokeRect(hx - 30, hy - 14, 62, 30);
+      ctx.beginPath();
+      ctx.moveTo(hx + 22, hy - 14);
+      ctx.lineTo(hx + 42, hy - 38);
+      ctx.lineTo(hx + 52, hy - 26);
+      ctx.lineTo(hx + 32, hy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 9D. Gold Treasure Chest (खजिना / सोने)
+    if (scInfo.hasTreasure) {
+      var txBox = w * 0.76, tyBox = h * 0.64;
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(txBox - 24, tyBox - 14, 48, 26);
+      ctx.strokeRect(txBox - 24, tyBox - 14, 48, 26);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(txBox - 10, tyBox - 14, 7, Math.PI, 0);
+      ctx.arc(txBox + 2, tyBox - 14, 8, Math.PI, 0);
+      ctx.arc(txBox + 14, tyBox - 14, 6, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 9E. Animated Rain Streaks (पाऊस / वादळ)
+    if (scInfo.hasRain) {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+      ctx.lineWidth = 2;
+      for (var rn = 0; rn < 26; rn++) {
+        var rx = ((rn * 37 + p * 140) % (w + 40)) - 20;
+        var ry = ((rn * 53 + p * 680) % h);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 6, ry + 18);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#090d16';
     }
 
     // 10. Drifting White Fog / Mist Layers (दाट धुके) when story mentions fog/mist/amavasya!
