@@ -104,12 +104,22 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
   function analyzeEnglishStoneAgeLine(text) {
     var t = " " + text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ") + " ";
 
+    var hasHeroCliff = /(heroic|standing proudly|mountain cliff|modernizing world)/.test(t);
+    var hasAncientTown = /(busy ancient town|mud houses|thriving markets|ancient town)/.test(t);
+    var hasWheeledCart = /(wooden cart|wheeled cart|wheeled carts|traders traveling|loaded with heavy)/.test(t);
+    var hasWheelAxle = /(wooden wheels attached|wooden axle|carving a thick round wooden disc|hole in the center)/.test(t);
+    var hasRollingLogs = /(on top of round wooden logs|over the rolling wooden logs|pushing them forward)/.test(t);
+    var hasChopTree = /(cutting a thick fallen tree|fallen tree trunk|sharp stone axes)/.test(t);
+    var hasDrawCircles = /(drawing round circles|circles in the dirt|thinker sitting)/.test(t);
+    var hasRollHill = /(boulders roll down|round log roll|roll smoothly down a grassy hill)/.test(t);
+    var hasCarryBack = /(carry heavy stones|wood on their backs|tired humans carry)/.test(t);
+
     var hasWildfire = /(wildfire|burning in the misty jungle|forest fire|animals run away)/.test(t);
     var hasBranchFire = /(wooden branch|burning branch|holding a dry wooden)/.test(t);
     var hasSharpen = /(sharpen|sharpening|crafting spear|making spear|stone tool|grinding)/.test(t);
     var hasStealthHide = /(hiding|hide|behind rock|behind rocks|sneak|sneaking|signaling|ambush|crouch)/.test(t);
     var hasThrowAttack = /(throw|throwing|hurling|intense action|attack|charging)/.test(t);
-    var hasCarryFood = /(carrying food|carry food|carrying meat|returning|back to their village|bringing food)/.test(t);
+    var hasCarryFood = /(carrying food|carry food|carrying meat|heavy hunted food|returning|back to their village|bringing food)/.test(t);
     var hasCaveSit = /(inside a dark cave|inside cave|hungry stone age tribe|sitting inside|cave shelter|winter night)/.test(t);
 
     var hasDino = /(dino|dinosaur|t-rex|trex|brontosaurus|monster|giant beast|reptile)/.test(t);
@@ -123,11 +133,11 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     var hasPlanting = /(plant|planting|dig|digging|sticks|muddy|field|farming|sow|sowing)/.test(t);
     var hasSprout = /(sprout|sprouting|growing|wheat|plants|tiny green|seedlings)/.test(t);
     var hasSeedsBerries = /(seed|seeds|berry|berries|dropping|sweet wild)/.test(t);
-    var hasDryValley = /(dry|tired|tiredly|thirsty|barren|desert|searching for wild food)/.test(t);
+    var hasDryValley = /(dry|thirsty|barren|desert|searching for wild food)/.test(t);
     var hasPitFerment = /(pit|hole|hollow|ferment|fermented|fermentation|bubble|bubbling|honeycomb|honey)/.test(t);
-    var hasDrinkDance = /(juice|drink|drank|drinking|taste|wine|alcohol|intoxicated|dizzy|dance|dancing|celebrate|celebrating)/.test(t);
+    var hasDrinkDance = /(juice|drink|drank|drinking|taste|wine|alcohol|intoxicated|dizzy|dance|dancing|cheering|celebrate|celebrating)/.test(t);
     var hasPotatoTable = /(potato|potatoes|cook|cooked|cooking|bake|baked|steam|steaming|stone table|altar|meal)/.test(t);
-    var hasFruits = /(fruit|fruits|leaves|grapes|eat|eating|ate|gather|gathering|tree)/.test(t);
+    var hasFruits = /(fruit|fruits|leaves|grapes|eat|eating|ate|gather|gathering)/.test(t);
     var hasHuntWalk = /(hunt|hunting|hunter|hunters|spear|spears|walk|walking|chase|chasing)/.test(t);
     var hasCave = /(cave|caves|den|cliff|tribe|clan|family|village)/.test(t);
 
@@ -139,7 +149,16 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     var isNight = /(night|midnight|moon|shadow|ghost|spirit|scary|horror)/.test(t) || isRedMoon || isStarry;
 
     var sceneType = 'cave_tribe';
-    if (hasWildfire) sceneType = 'wildfire_escape';
+    if (hasHeroCliff) sceneType = 'hero_cliff';
+    else if (hasAncientTown) sceneType = 'ancient_town';
+    else if (hasWheeledCart) sceneType = 'wheeled_cart';
+    else if (hasWheelAxle) sceneType = 'wheel_craft';
+    else if (hasRollingLogs) sceneType = 'rolling_logs';
+    else if (hasChopTree) sceneType = 'chop_tree';
+    else if (hasDrawCircles) sceneType = 'draw_circles';
+    else if (hasRollHill) sceneType = 'roll_hill';
+    else if (hasCarryBack) sceneType = 'carry_back';
+    else if (hasWildfire) sceneType = 'wildfire_escape';
     else if (hasBranchFire) sceneType = 'branch_torch_walk';
     else if (hasSharpen) sceneType = 'sharpen_spear';
     else if (hasStealthHide) sceneType = 'stealth_hide';
@@ -168,34 +187,123 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     var emotion = 'neutral';
     if (/(surprised|amazed|wonder|curious|closely|shocked|awe)/.test(t)) emotion = 'surprised';
     else if (/(scared|fear|afraid|terrified|trembling|nervous|shivering|cold|hungry)/.test(t)) emotion = 'scared';
-    else if (/(tired|tiredly|exhausted|sad)/.test(t)) emotion = 'tired';
+    else if (/(tired|tiredly|exhausted|sad|heavy)/.test(t)) emotion = 'tired';
     else if (/(angry|furious|roar|rage|attack|fight|defend|intense)/.test(t)) emotion = 'angry';
-    else if (/(happy|happily|joy|laugh|smile|celebrate|celebrating|dance|dancing|sweet|warm)/.test(t)) emotion = 'happy';
+    else if (/(happy|happily|joy|laugh|smile|celebrate|celebrating|cheering|dance|dancing|sweet|warm|proudly|heroic)/.test(t)) emotion = 'happy';
 
     return {
       sceneType: sceneType,
       hasDino: hasDino,
       hasMammoth: hasMammoth,
       hasTiger: hasTiger,
-      hasWoman: /(woman|female|girl|mother|wife|she|her|tribe|family|village)/.test(t),
+      hasWoman: /(woman|female|girl|mother|wife|she|her|tribe|family|village|town)/.test(t),
       hasRiver: /(river|stream|water|fertile|camp|fish|fishing)/.test(t),
       hasRain: hasRain,
       hasWinter: isWinter,
       isStarry: isStarry,
       hasThunder: /(thunder|lightning|storm)/.test(t),
       hasMist: /(mist|misty|fog|dense|forest|jungle|woods)/.test(t),
-      hasSun: /(sun|sunlight|sunny|heat|hot|warm|golden|sunrise|sunset|sunbeams)/.test(t) || isSunrise || isSunset,
+      hasSun: /(sun|sunlight|sunny|heat|hot|warm|golden|sunrise|sunset|sunbeams|bright)/.test(t) || isSunrise || isSunset,
       isSunrise: isSunrise,
       isSunset: isSunset,
       isNight: isNight,
       isRedMoon: isRedMoon,
-      hasFire: /(fire|campfire|torch|torches|flame)/.test(t) || hasSharpen,
+      hasFire: /(fire|campfire|torch|torches|flame)/.test(t) || hasSharpen || hasDrawCircles,
       hasShadow: /(shadow|ghost|spirit|red eyes|creature)/.test(t),
       isDizzy: /(intoxicated|dizzy|wine|alcohol|drunk)/.test(t),
-      isWalking: /(walk|walking|run|running|chase|chasing|searching|carrying)/.test(t),
+      isWalking: /(walk|walking|run|running|chase|chasing|searching|carrying|traveling|moving)/.test(t),
       isRunning: /(running fast|run|charging|throw|throwing)/.test(t),
+      hasCartInScene: /(first wooden wheeled cart|wooden cart|wheeled cart)/.test(t),
       emotion: emotion
     };
+  }
+
+  function drawWoodenWheel(ctx, wx, wy, radius, angle) {
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(angle);
+
+    // Outer Wooden Wheel Rim
+    var wGrad = ctx.createRadialGradient(-radius * 0.2, -radius * 0.2, 4, 0, 0, radius);
+    wGrad.addColorStop(0, '#b45309');
+    wGrad.addColorStop(0.75, '#78350f');
+    wGrad.addColorStop(1, '#451a03');
+    ctx.fillStyle = wGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#292524';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Wooden Planks & Spokes
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2.5;
+    for (var sp = 0; sp < 4; sp++) {
+      var a = (sp * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * -radius, Math.sin(a) * -radius);
+      ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      ctx.stroke();
+    }
+
+    // Center Axle Hub Hole
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawWoodenCart(ctx, cx, cy, f, hasCargo) {
+    ctx.save();
+    // Ground Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 36, 68, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wooden Pull Handle Pole
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 48, cy + 4);
+    ctx.lineTo(cx - 95, cy - 8 + Math.sin(f * 0.25) * 4);
+    ctx.stroke();
+
+    // Cart Wooden Bed
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(cx - 52, cy - 12, 104, 18);
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(cx - 52, cy - 12, 104, 18);
+
+    // Heavy Stones & Golden Crops Cargo
+    if (hasCargo) {
+      ctx.fillStyle = '#78716c';
+      ctx.beginPath();
+      ctx.arc(cx - 24, cy - 22, 16, 0, Math.PI * 2);
+      ctx.arc(cx - 4, cy - 24, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.ellipse(cx + 24, cy - 22, 22, 14, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Two Rotating Wooden Wheels
+    var spin = f * 0.14;
+    drawWoodenWheel(ctx, cx - 30, cy + 14, 22, spin);
+    drawWoodenWheel(ctx, cx + 30, cy + 14, 22, spin);
+
+    ctx.restore();
   }
 
   function drawDetailedAnimal(ctx, type, x, y, f, scale) {
@@ -352,24 +460,35 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     ctx.ellipse(cx, cy + 83, 30, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Fluid Full-Body Motion (Breathing, Walking Bounce, Running Lean, Shivering)
-    var isFast = (pose === 'run' || pose === 'dance' || pose === 'throw');
-    var speed = isFast ? 0.38 : (pose === 'walk' || pose === 'farm' || pose === 'sharpen' ? 0.24 : 0.12);
+    var isFast = (pose === 'run' || pose === 'dance' || pose === 'throw' || pose === 'chop');
+    var speed = isFast ? 0.38 : (pose === 'walk' || pose === 'push' || pose === 'farm' || pose === 'sharpen' ? 0.24 : 0.12);
     var bob = Math.abs(Math.sin(f * speed + (variant === 'curly' ? 1.5 : 0))) * (pose === 'dance' ? 11 : (isFast ? 7 : 3));
     cy -= bob;
 
-    if (pose === 'shiver') {
-      cx += Math.sin(f * 1.4) * 2.5;
-    }
-    if (pose === 'sit' || pose === 'kneel' || pose === 'sharpen' || pose === 'crouch') {
-      cy += 22;
-    }
+    if (pose === 'shiver') cx += Math.sin(f * 1.4) * 2.5;
+    if (pose === 'sit' || pose === 'kneel' || pose === 'sharpen' || pose === 'crouch' || pose === 'draw') cy += 22;
 
-    // Dynamic Body Lean for Running / Stealth / Sharpening
-    var bodyTilt = pose === 'run' ? 0.14 : (pose === 'crouch' || pose === 'sharpen' ? 0.10 : Math.sin(f * 0.08) * 0.03);
+    // Dynamic Body Lean (Heavy Load Stoop, Pushing Forward, Running, Heroic Chest Out)
+    var bodyTilt = 0;
+    if (pose === 'run' || pose === 'push') bodyTilt = 0.22;
+    else if (pose === 'carry_heavy') bodyTilt = 0.28;
+    else if (pose === 'crouch' || pose === 'sharpen' || pose === 'draw') bodyTilt = 0.14;
+    else if (pose === 'hero') bodyTilt = -0.06;
+    else bodyTilt = Math.sin(f * 0.08) * 0.03;
+
     ctx.translate(cx, cy + 30);
     ctx.rotate(bodyTilt);
     ctx.translate(-cx, -(cy + 30));
+
+    // Heavy Stone / Wood Bundle on Back if carrying heavy load!
+    if (pose === 'carry_heavy') {
+      ctx.fillStyle = '#57534e';
+      ctx.beginPath();
+      ctx.ellipse(cx - 24, cy - 12, 22, 18, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 42, cy - 30, 36, 9);
+    }
 
     var skinGrad = ctx.createRadialGradient(cx - 10, cy - 66, 4, cx, cy - 58, 34);
     skinGrad.addColorStop(0, variant === 'woman' ? '#fde2c4' : '#f8cfa9');
@@ -381,10 +500,9 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     furGrad.addColorStop(0, furColor[0]);
     furGrad.addColorStop(1, furColor[1]);
 
-    // Animated Stride Legs
-    var legSwing = (pose === 'run' || pose === 'dance') ? Math.sin(f * 0.38) * 14 : (pose === 'walk' || pose === 'tired' ? Math.sin(f * 0.22) * 9 : 0);
+    var legSwing = (pose === 'run' || pose === 'dance') ? Math.sin(f * 0.38) * 14 : (pose === 'walk' || pose === 'push' || pose === 'carry_heavy' || pose === 'tired' ? Math.sin(f * 0.22) * 10 : 0);
     ctx.fillStyle = '#c47b4d';
-    if (pose === 'sit' || pose === 'kneel' || pose === 'sharpen' || pose === 'crouch') {
+    if (pose === 'sit' || pose === 'kneel' || pose === 'sharpen' || pose === 'crouch' || pose === 'draw') {
       ctx.fillRect(cx - 26, cy + 36, 22, 16);
       ctx.fillRect(cx + 4, cy + 36, 22, 16);
     } else {
@@ -395,7 +513,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.fillRect(cx + 5 - legSwing * 0.4, cy + 68, 17, 6);
     }
 
-    // Fur Tunic with Subtle Breathing Expansion
     var breath = Math.sin(f * 0.14) * 1.5;
     ctx.fillStyle = furGrad;
     ctx.beginPath();
@@ -427,12 +544,13 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.fill();
     });
 
-    // Expressive Arm Gestures (Signaling, Throwing, Sharpening, Carrying)
+    // Expressive Arm Gestures
     var armLift = 0;
     if (pose === 'dance' || propType === 'bowl' || propType === 'fruit' || propType === 'wheat' || propType === 'meat') armLift = -24;
-    else if (pose === 'throw') armLift = -36 + Math.sin(f * 0.45) * 18;
+    else if (pose === 'throw' || pose === 'chop') armLift = -38 + Math.sin(f * 0.48) * 26;
+    else if (pose === 'push' || pose === 'pull_cart') armLift = -14 + Math.sin(f * 0.25) * 6;
     else if (pose === 'signal') armLift = -28 + Math.sin(f * 0.3) * 10;
-    else if (pose === 'farm' || pose === 'sharpen' || propType === 'flint') armLift = Math.sin(f * 0.42) * 12;
+    else if (pose === 'farm' || pose === 'sharpen' || pose === 'draw' || propType === 'flint') armLift = Math.sin(f * 0.42) * 12;
     else armLift = Math.sin(f * 0.16) * 6;
 
     ctx.strokeStyle = variant === 'woman' ? '#e5a97c' : '#d48d5e';
@@ -447,7 +565,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
 
     var hx = cx + 34, hy = cy + 16 + armLift;
     if (pose === 'sharpen') {
-      // Spear Resting on Lap + Rubbing Flint Stone with Sparks!
       ctx.strokeStyle = '#78350f';
       ctx.lineWidth = 5;
       ctx.beginPath();
@@ -461,18 +578,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.lineTo(cx + 44, cy + 15);
       ctx.closePath();
       ctx.fill();
-
-      // Grinding stone + Sparks
-      ctx.fillStyle = '#57534e';
-      ctx.beginPath();
-      ctx.arc(cx + 38, cy + 6 + Math.sin(f * 0.5) * 4, 7, 0, Math.PI * 2);
-      ctx.fill();
-      for (var spS = 0; spS < 5; spS++) {
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(cx + 46 + (f * 2 + spS * 4) % 16, cy + 8 - (f * 2 + spS * 3) % 14, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
     } else if (propType === 'flint') {
       ctx.fillStyle = '#57534e';
       ctx.beginPath();
@@ -494,6 +599,9 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       if (pose === 'throw') {
         ctx.moveTo(hx - 35, hy - 6);
         ctx.lineTo(hx + 52, hy - 14);
+      } else if (pose === 'draw') {
+        ctx.moveTo(hx - 10, hy - 18);
+        ctx.lineTo(hx + 22, hy + 42);
       } else {
         ctx.moveTo(hx - 20, hy + 32);
         ctx.lineTo(hx + 42, hy - 46);
@@ -515,7 +623,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
         ctx.fill();
       }
     } else if (propType === 'meat') {
-      // Carrying Food / Meat & Fruit Basket
       ctx.fillStyle = '#991b1b';
       ctx.beginPath();
       ctx.ellipse(hx, hy - 6, 18, 11, -0.2, 0, Math.PI * 2);
@@ -527,10 +634,10 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(hx, hy + 20);
-      ctx.lineTo(hx + 18, hy - 34);
+      ctx.lineTo(hx + 24, hy - 34);
       ctx.stroke();
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(hx + 6, hy - 40, 24, 14);
+      ctx.fillRect(hx + 12, hy - 40, 24, 14);
     } else if (propType === 'wheat') {
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
@@ -565,7 +672,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.fill();
     }
 
-    // Subtle Head Nodding / Looking Around
     var headTilt = Math.sin(f * 0.11 + (variant === 'woman' ? 1 : 0)) * 0.06;
     ctx.translate(cx, cy - 42);
     ctx.rotate(headTilt);
@@ -726,8 +832,8 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
 
   function renderClean3DScene(ctx, w, h, sc, p, f, shot) {
     ctx.save();
-    var isCloseUp = (shot === 2 && (sc.emotion === 'surprised' || sc.emotion === 'scared' || sc.emotion === 'happy'));
-    var shakeX = (sc.sceneType === 'throw_attack' || sc.hasDino) ? Math.sin(f * 0.9) * 3 : 0;
+    var isCloseUp = (shot === 2 && (sc.emotion === 'surprised' || sc.emotion === 'scared' || sc.emotion === 'happy') && sc.sceneType !== 'wheeled_cart');
+    var shakeX = (sc.sceneType === 'throw_attack' || sc.hasDino || sc.sceneType === 'roll_hill') ? Math.sin(f * 0.9) * 3 : 0;
     var zoom = isCloseUp ? (1.22 + p * 0.08) : (1.0 + (shot === 0 ? p * 0.08 : (1 - p) * 0.08));
     var panX = (isCloseUp ? w * 0.14 : (shot === 1 ? (p - 0.5) * 18 : 0)) + shakeX;
     var panY = isCloseUp ? h * 0.08 : 0;
@@ -754,7 +860,7 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       sky.addColorStop(0, '#1e293b');
       sky.addColorStop(0.55, '#475569');
       sky.addColorStop(1, '#334155');
-    } else if (sc.sceneType === 'dry_valley') {
+    } else if (sc.sceneType === 'dry_valley' || sc.sceneType === 'carry_back') {
       sky.addColorStop(0, '#92400e');
       sky.addColorStop(0.55, '#d97706');
       sky.addColorStop(1, '#78350f');
@@ -766,7 +872,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     ctx.fillStyle = sky;
     ctx.fillRect(-30, -30, w + 60, h + 60);
 
-    // Twinkling Stars in Starry Night Sky
     if (sc.isStarry || sc.isNight) {
       for (var st = 0; st < 28; st++) {
         var stx = (st * 73) % w;
@@ -779,7 +884,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       }
     }
 
-    // Cinematic God Rays
     if (!sc.isNight && !sc.hasRain) {
       ctx.save();
       ctx.fillStyle = 'rgba(254, 240, 138, 0.08)';
@@ -822,7 +926,7 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     ctx.closePath();
     ctx.fill();
 
-    if (sc.sceneType !== 'dry_valley' && sc.sceneType !== 'cave_winter_sit') {
+    if (sc.sceneType !== 'dry_valley' && sc.sceneType !== 'cave_winter_sit' && sc.sceneType !== 'roll_hill' && sc.sceneType !== 'hero_cliff') {
       [w * 0.10, w * 0.90].forEach(function(tx, idx) {
         ctx.fillStyle = '#3e2210';
         ctx.fillRect(tx - 12, h * 0.22, 24, h * 0.40);
@@ -840,7 +944,7 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     }
 
     var gnd = ctx.createLinearGradient(0, h * 0.58, 0, h);
-    if (sc.sceneType === 'dry_valley') {
+    if (sc.sceneType === 'dry_valley' || sc.sceneType === 'carry_back') {
       gnd.addColorStop(0, '#a16207');
       gnd.addColorStop(1, '#451a03');
     } else if (sc.hasWinter) {
@@ -867,9 +971,102 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.fill();
     }
 
-    // Scene-Specific Composition (Matches Every Story Beat!)
-    if (sc.sceneType === 'wildfire_escape') {
-      // Blazing Jungle Wildfire + Scared Running Animals!
+    // ==========================================
+    // ALL STORY-SPECIFIC SCENES (INCLUDING WHEEL INVENTION!)
+    // ==========================================
+    if (sc.sceneType === 'carry_back') {
+      // Tired humans carrying heavy stones & wood on their backs!
+      drawPixar3DCaveman(ctx, w * 0.26 + p * 45, h * 0.55, 'tall', f, null, 'carry_heavy', 'tired', 'right');
+      drawPixar3DCaveman(ctx, w * 0.54 + p * 45, h * 0.56, 'bun', f, null, 'carry_heavy', 'tired', 'right');
+    } else if (sc.sceneType === 'roll_hill') {
+      // Steep Mountain Hill + Fast Rolling Boulders / Round Log!
+      ctx.fillStyle = '#365314';
+      ctx.beginPath();
+      ctx.moveTo(-20, h * 0.25);
+      ctx.lineTo(w * 0.78, h * 0.76);
+      ctx.lineTo(-20, h * 0.76);
+      ctx.closePath();
+      ctx.fill();
+
+      var rollProg = (p * 1.4) % 1.0;
+      var bx = w * 0.12 + rollProg * (w * 0.62);
+      var by = h * 0.34 + rollProg * (h * 0.38);
+      drawWoodenWheel(ctx, bx, by, 26, f * 0.28);
+
+      drawPixar3DCaveman(ctx, w * 0.80, h * 0.55, 'tall', f, null, 'stand', 'surprised', 'down');
+    } else if (sc.sceneType === 'draw_circles') {
+      // Stone Age Thinker sitting by campfire drawing circles in dirt with a stick!
+      drawPixar3DCaveman(ctx, w * 0.34, h * 0.54, 'tall', f, 'stick', 'draw', 'surprised', 'down');
+
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.56, h * 0.74, 34, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(w * 0.56, h * 0.74, 18, 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (sc.sceneType === 'chop_tree') {
+      // Thick Fallen Tree Trunk + Prehistoric Men Chopping with Stone Axes!
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(w * 0.26, h * 0.64, w * 0.48, 28);
+      drawWoodenWheel(ctx, w * 0.74, h * 0.68, 20, 0.2);
+
+      drawPixar3DCaveman(ctx, w * 0.34, h * 0.53, 'tall', f, 'axe', 'chop', 'happy', 'down');
+      drawPixar3DCaveman(ctx, w * 0.62, h * 0.54, 'bun', f, 'axe', 'chop', 'happy', 'down');
+    } else if (sc.sceneType === 'rolling_logs') {
+      // Heavy Rock Moving Smoothly Over Rolling Wooden Logs!
+      var pushX = p * 55;
+      for (var lgI = 0; lgI < 4; lgI++) {
+        drawWoodenWheel(ctx, w * 0.42 + lgI * 28 + (pushX % 28), h * 0.72, 11, f * 0.25);
+      }
+      ctx.fillStyle = '#78716c';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.54 + pushX, h * 0.58, 46, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawPixar3DCaveman(ctx, w * 0.32 + pushX, h * 0.54, 'tall', f, null, 'push', 'happy', 'right');
+    } else if (sc.sceneType === 'wheel_craft') {
+      // Craftsman Carving Round Wooden Disc / Attaching Wheels to Axle outside Cave!
+      drawWoodenWheel(ctx, w * 0.44, h * 0.64, 28, f * 0.08);
+      drawWoodenWheel(ctx, w * 0.66, h * 0.64, 28, f * 0.08);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(w * 0.44, h * 0.61, w * 0.22, 7);
+
+      drawPixar3DCaveman(ctx, w * 0.26, h * 0.54, 'tall', f, 'axe', 'sharpen', 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.80, h * 0.55, 'curly', f, null, 'stand', 'surprised', 'down');
+    } else if (sc.sceneType === 'wheeled_cart') {
+      // Prehistoric Wooden Cart Loaded with Stones & Crops Moving Across Valley!
+      var cartX = w * 0.42 + p * 65;
+      drawPixar3DCaveman(ctx, cartX - 75, h * 0.54, 'tall', f, null, 'pull_cart', 'happy', 'right');
+      drawWoodenCart(ctx, cartX + 20, h * 0.62, f, true);
+    } else if (sc.sceneType === 'ancient_town') {
+      // Busy Ancient Town with Mud Houses & Wooden Carts!
+      [w * 0.22, w * 0.76].forEach(function(hxPos) {
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(hxPos - 42, h * 0.42, 84, 48);
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.moveTo(hxPos - 50, h * 0.42);
+        ctx.lineTo(hxPos, h * 0.28);
+        ctx.lineTo(hxPos + 50, h * 0.42);
+        ctx.closePath();
+        ctx.fill();
+      });
+      drawWoodenCart(ctx, w * 0.48 + p * 35, h * 0.64, f, true);
+      drawPixar3DCaveman(ctx, w * 0.28, h * 0.55, 'woman', f, 'fruit', 'walk', 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.74, h * 0.55, 'curly', f, null, 'dance', 'happy', 'right');
+    } else if (sc.sceneType === 'hero_cliff') {
+      // Heroic Prehistoric Inventor Standing Proudly on Mountain Cliff at Sunrise!
+      ctx.fillStyle = '#44403c';
+      ctx.beginPath();
+      ctx.moveTo(-20, h * 0.52);
+      ctx.lineTo(w * 0.52, h * 0.52);
+      ctx.lineTo(w * 0.68, h);
+      ctx.lineTo(-20, h);
+      ctx.closePath();
+      ctx.fill();
+
+      drawPixar3DCaveman(ctx, w * 0.36, h * 0.42, 'tall', f, 'spear', 'hero', 'happy', 'right');
+    } else if (sc.sceneType === 'wildfire_escape') {
       for (var wf = 0; wf < 5; wf++) {
         var wfx = w * (0.14 + wf * 0.18), wfy = h * 0.60;
         ctx.fillStyle = '#f97316';
@@ -886,10 +1083,8 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       drawDetailedAnimal(ctx, 'tiger', w * 0.30 + p * 60, h * 0.64, f, 0.95);
       drawDetailedAnimal(ctx, 'mammoth', w * 0.68 + p * 50, h * 0.62, f, 0.95);
     } else if (sc.sceneType === 'branch_torch_walk') {
-      // Hunter Walking Slowly Holding Glowing Burning Wooden Branch
       drawPixar3DCaveman(ctx, w * 0.35 + p * 40, h * 0.55, 'tall', f, 'torch', 'walk', 'surprised', 'right');
     } else if (sc.sceneType === 'cave_winter_sit') {
-      // Large Dark Cave Arch + Shivering Hungry Tribe Sitting Inside!
       ctx.fillStyle = '#292524';
       ctx.beginPath();
       ctx.arc(w * 0.50, h * 0.64, w * 0.46, Math.PI, 0);
@@ -903,26 +1098,21 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       drawPixar3DCaveman(ctx, w * 0.50, h * 0.56, 'curly', f, null, 'shiver', 'scared', 'down');
       drawPixar3DCaveman(ctx, w * 0.70, h * 0.55, 'woman', f, null, 'shiver', 'scared', 'down');
     } else if (sc.sceneType === 'sharpen_spear') {
-      // Hunter Sitting by Campfire Sharpening Flint Stone Spear!
       drawPixar3DCaveman(ctx, w * 0.34, h * 0.54, 'tall', f, 'spear', 'sharpen', 'happy', 'down');
       drawPixar3DCaveman(ctx, w * 0.72, h * 0.56, 'curly', f, null, 'sit', 'surprised', 'down');
     } else if (sc.sceneType === 'stealth_hide') {
-      // Hunters Hiding Behind Large Rocks & Signaling Silently in Dense Forest!
       drawPixar3DCaveman(ctx, w * 0.30, h * 0.56, 'tall', f, 'spear', 'crouch', 'angry', 'right');
       drawPixar3DCaveman(ctx, w * 0.58, h * 0.57, 'bun', f, 'spear', 'signal', 'surprised', 'right');
 
-      // Foreground Hiding Boulders
       ctx.fillStyle = '#57534e';
       ctx.beginPath();
       ctx.arc(w * 0.30, h * 0.74, 46, Math.PI, 0);
       ctx.arc(w * 0.58, h * 0.74, 42, Math.PI, 0);
       ctx.fill();
     } else if (sc.sceneType === 'throw_attack') {
-      // Hunters Running Fast & Throwing Flying Stone Spears Together!
       drawPixar3DCaveman(ctx, w * 0.24 + p * 25, h * 0.55, 'tall', f, 'spear', 'throw', 'angry', 'right');
       drawPixar3DCaveman(ctx, w * 0.44 + p * 25, h * 0.57, 'bun', f, 'spear', 'throw', 'angry', 'right');
 
-      // Flying Spears Mid-Air!
       var spFlyX = w * 0.52 + ((f * 14) % (w * 0.45));
       var spFlyY = h * 0.44 - Math.sin(((f * 14) % 200) / 200 * Math.PI) * 28;
       ctx.strokeStyle = '#78350f';
@@ -940,7 +1130,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
 
       drawDetailedAnimal(ctx, sc.hasDino ? 'dino' : 'mammoth', w * 0.80, h * 0.62, f, 1.15);
     } else if (sc.sceneType === 'carry_food') {
-      // Happy Tribe Carrying Food Back to Village Under Sunset!
       drawPixar3DCaveman(ctx, w * 0.24 + p * 35, h * 0.54, 'tall', f, 'meat', 'walk', 'happy', 'right');
       drawPixar3DCaveman(ctx, w * 0.48 + p * 35, h * 0.56, 'woman', f, 'fruit', 'walk', 'happy', 'right');
       drawPixar3DCaveman(ctx, w * 0.70 + p * 35, h * 0.55, 'curly', f, 'wheat', 'walk', 'happy', 'right');
@@ -1044,9 +1233,13 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       }
     } else if (sc.sceneType === 'feast_drink') {
       var poseMode = sc.isDizzy ? 'dizzy' : 'dance';
-      drawPixar3DCaveman(ctx, w * 0.23, h * 0.54, 'tall', f, 'bowl', poseMode, 'happy', 'right');
-      drawPixar3DCaveman(ctx, w * 0.52, h * 0.57, 'curly', f, 'bowl', poseMode, 'happy', 'right');
-      drawPixar3DCaveman(ctx, w * 0.80, h * 0.55, 'woman', f, 'bowl', poseMode, 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.22, h * 0.54, 'tall', f, 'bowl', poseMode, 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.48, h * 0.57, 'curly', f, 'bowl', poseMode, 'happy', 'right');
+      if (sc.hasCartInScene) {
+        drawWoodenCart(ctx, w * 0.76, h * 0.64, 0, true);
+      } else {
+        drawPixar3DCaveman(ctx, w * 0.78, h * 0.55, 'woman', f, 'bowl', poseMode, 'happy', 'right');
+      }
     } else if (sc.sceneType === 'hunting' || sc.sceneType === 'dino_battle' || sc.sceneType === 'mammoth_hunt') {
       var walkMove = sc.isRunning ? 'run' : (sc.isWalking ? 'walk' : 'stand');
       var xShift = sc.isWalking ? p * 35 : 0;
@@ -1095,7 +1288,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       });
     }
 
-    // Campfire Flame
     if (sc.hasFire && sc.sceneType !== 'fire_sparks') {
       var cfx = w * 0.52, cfy = h * 0.74;
       ctx.fillStyle = '#78350f';
@@ -1112,7 +1304,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.fill();
     }
 
-    // Winter Snowfall Particles
     if (sc.hasWinter) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       for (var sn = 0; sn < 32; sn++) {
@@ -1124,7 +1315,6 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       }
     }
 
-    // Flying Pterodactyls
     if (!sc.isNight && !sc.hasRain && !sc.hasWinter) {
       ctx.strokeStyle = '#1c1917';
       ctx.lineWidth = 2.5;
@@ -1140,7 +1330,7 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       }
     }
 
-    if (sc.sceneType !== 'dry_valley' && !sc.hasWinter) {
+    if (sc.sceneType !== 'dry_valley' && !sc.hasWinter && sc.sceneType !== 'hero_cliff') {
       ctx.strokeStyle = sc.isNight ? '#052e16' : '#365314';
       ctx.lineWidth = 3;
       for (var gr = 0; gr < w; gr += 26) {
