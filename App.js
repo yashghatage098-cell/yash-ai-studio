@@ -179,7 +179,11 @@ const ENGINE_JS = `
       secondRole: secondRole,
       animalType: animalType,
       horseType: horseType,
-      isNight: /(night|dark|midnight|ghost|moon|scary|horror|vetal|रात्र|रात्री|अंधार|भूत|वेताळ|रात|भयानक)/.test(t),
+      isNight: /(night|dark|midnight|ghost|moon|scary|horror|vetal|amavasya|रात्र|रात्री|अंधार|काळोख|काळोख्या|अमावस्या|अमावस्येच्या|भूत|वेताळ|रात|भयानक)/.test(t),
+      hasWell: /(well|vihir|विहीर|विहिरी|विहिरीच्या|विहिरीजवळ|कुआं)/.test(t),
+      hasFog: /(fog|mist|smoke|धुके|धुकं|दाट धुके|कोहरा)/.test(t),
+      hasWhiteSaree: /(white saree|saree|पांढऱ्या साडी|पांढरी साडी|साडीतील|सफेद साड़ी)/.test(t),
+      isBackView: /(back|turned away|पाठमोरी|मागे वळून|पीठ)/.test(t),
       isSunset: /(evening|sunset|dusk|morning|sunrise|संध्याकाळ|सूर्यास्त|सकाळ|शाम|सुबह)/.test(t),
       hasGhost: /(ghost|demon|shadow|spirit|witch|vetal|भूत|भुताने|वेताळ|सावली|आत्मा|चुड़ैल)/.test(t),
       hasPolice: hasPolice,
@@ -381,27 +385,31 @@ const ENGINE_JS = `
     return g;
   }
 
-  // 3. Pro Hand-Drawn 2D Indian Folklore Illustration Engine (oddlittleepics Style)
+  // 3. Ultra-Detailed 2D Indian Folklore Illustration Engine (Story-Accurate + Natural Characters)
   function drawFolkloreIllustration(ctx, w, h, scInfo, p, shot) {
     ctx.save();
-    var zoom = 1.0 + (shot === 0 ? p * 0.1 : (shot === 1 ? (1 - p) * 0.1 : 0.06));
-    var panX = shot === 1 ? (p - 0.5) * 22 : (shot === 2 ? (0.5 - p) * 22 : 0);
+    var zoom = 1.0 + (shot === 0 ? p * 0.09 : (shot === 1 ? (1 - p) * 0.09 : 0.06));
+    var panX = shot === 1 ? (p - 0.5) * 20 : (shot === 2 ? (0.5 - p) * 20 : 0);
     ctx.translate(w / 2 + panX, h / 2);
     ctx.scale(zoom, zoom);
     ctx.translate(-w / 2, -h / 2);
 
-    // 1. Rich Sky / Wall Gradient
+    // 1. Sky / Atmosphere (Amavasya Dark Night vs Moonlit Night vs Golden Day)
     var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
     if (scInfo.world === 'room' || scInfo.world === 'fort' || scInfo.world === 'temple') {
-      bgGrad.addColorStop(0, '#ebd5b3');
-      bgGrad.addColorStop(1, '#c5a472');
+      bgGrad.addColorStop(0, '#ead4b0');
+      bgGrad.addColorStop(1, '#c29f6d');
     } else if (scInfo.isNight) {
-      bgGrad.addColorStop(0, '#070b14');
-      bgGrad.addColorStop(0.55, '#172033');
-      bgGrad.addColorStop(1, '#0b1120');
+      bgGrad.addColorStop(0, '#040711');
+      bgGrad.addColorStop(0.55, '#0f172a');
+      bgGrad.addColorStop(1, '#1e293b');
+    } else if (scInfo.isSunset) {
+      bgGrad.addColorStop(0, '#7c2d12');
+      bgGrad.addColorStop(0.5, '#ea580c');
+      bgGrad.addColorStop(1, '#fde047');
     } else {
-      bgGrad.addColorStop(0, '#fde68a');
-      bgGrad.addColorStop(0.55, '#fcd34d');
+      bgGrad.addColorStop(0, '#fef3c7');
+      bgGrad.addColorStop(0.6, '#fde68a');
       bgGrad.addColorStop(1, '#f59e0b');
     }
     ctx.fillStyle = bgGrad;
@@ -411,15 +419,15 @@ const ENGINE_JS = `
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // 2. Background Scenery
+    // 2. Background Architecture or Nature
     if (scInfo.world === 'room' || scInfo.world === 'fort' || scInfo.world === 'temple') {
-      ctx.fillStyle = '#b91c1c';
-      ctx.lineWidth = 4.5;
+      ctx.fillStyle = '#991b1b';
+      ctx.lineWidth = 4;
       ctx.fillRect(-20, h * 0.05, w + 40, h * 0.045);
       ctx.strokeRect(-20, h * 0.05, w + 40, h * 0.045);
 
       [w * 0.17, w * 0.83].forEach(function(wx) {
-        ctx.fillStyle = scInfo.isNight ? '#1e293b' : '#92400e';
+        ctx.fillStyle = scInfo.isNight ? '#0f172a' : '#78350f';
         ctx.beginPath();
         ctx.arc(wx, h * 0.36, w * 0.14, Math.PI, 0);
         ctx.lineTo(wx + w * 0.14, h * 0.58);
@@ -433,19 +441,10 @@ const ENGINE_JS = `
       ctx.fillRect(w * 0.36, h * 0.24, w * 0.28, h * 0.36);
       ctx.strokeRect(w * 0.36, h * 0.24, w * 0.28, h * 0.36);
 
-      // Traditional Samai / Diya Lamps
       [w * 0.09, w * 0.91].forEach(function(lx) {
         ctx.fillStyle = '#d97706';
         ctx.fillRect(lx - 4, h * 0.46, 8, h * 0.12);
         ctx.strokeRect(lx - 4, h * 0.46, 8, h * 0.12);
-        ctx.beginPath();
-        ctx.moveTo(lx - 15, h * 0.46);
-        ctx.lineTo(lx + 15, h * 0.46);
-        ctx.lineTo(lx, h * 0.50);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
         ctx.ellipse(lx, h * 0.43 - Math.sin(p * 24) * 2, 6, 13, 0, 0, Math.PI * 2);
@@ -453,75 +452,61 @@ const ENGINE_JS = `
         ctx.stroke();
       });
     } else {
-      // Distant Mountain Silhouettes
-      ctx.fillStyle = scInfo.isNight ? '#111827' : '#d97706';
+      // Distant Hills
+      ctx.fillStyle = scInfo.isNight ? '#0b1120' : '#d97706';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(-20, h * 0.62);
-      ctx.lineTo(w * 0.25, h * 0.38);
-      ctx.lineTo(w * 0.52, h * 0.55);
-      ctx.lineTo(w * 0.78, h * 0.35);
-      ctx.lineTo(w + 20, h * 0.62);
+      ctx.quadraticCurveTo(w * 0.25, h * 0.36, w * 0.52, h * 0.54);
+      ctx.quadraticCurveTo(w * 0.78, h * 0.34, w + 20, h * 0.62);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Glowing Full Moon / Sun with Halo
-      ctx.fillStyle = scInfo.isNight ? 'rgba(241,245,249,0.14)' : 'rgba(254,243,199,0.35)';
+      // Moon / Sun (Dimmer eerie moon on dark night, bright sun by day)
+      ctx.fillStyle = scInfo.isNight ? 'rgba(226,232,240,0.12)' : 'rgba(254,243,199,0.35)';
       ctx.beginPath();
-      ctx.arc(w * 0.72, h * 0.20, w * 0.22, 0, Math.PI * 2);
+      ctx.arc(w * 0.74, h * 0.19, w * 0.19, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = scInfo.isNight ? '#f1f5f9' : '#fef9c3';
+      ctx.fillStyle = scInfo.isNight ? '#cbd5e1' : '#fef9c3';
       ctx.beginPath();
-      ctx.arc(w * 0.72, h * 0.20, w * 0.15, 0, Math.PI * 2);
+      ctx.arc(w * 0.74, h * 0.19, w * 0.13, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.stroke();
 
-      // Organic Folklore Trees with Branches & Leaf Canopies
-      [w * 0.13, w * 0.87].forEach(function(tx) {
-        ctx.fillStyle = '#451a03';
-        ctx.lineWidth = 4;
+      // Folklore Banyan / Village Trees
+      [w * 0.12, w * 0.88].forEach(function(tx) {
+        ctx.fillStyle = '#3b1704';
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.moveTo(tx - 14, h * 0.62);
-        ctx.lineTo(tx - 8, h * 0.28);
-        ctx.lineTo(tx + 8, h * 0.28);
-        ctx.lineTo(tx + 14, h * 0.62);
+        ctx.moveTo(tx - 13, h * 0.62);
+        ctx.lineTo(tx - 7, h * 0.27);
+        ctx.lineTo(tx + 7, h * 0.27);
+        ctx.lineTo(tx + 13, h * 0.62);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Organic scalloped foliage cloud instead of stacked circles
-        ctx.fillStyle = scInfo.isNight ? '#064e3b' : '#15803d';
+        ctx.fillStyle = scInfo.isNight ? '#052e16' : '#15803d';
         ctx.beginPath();
-        ctx.arc(tx, h * 0.24, 42, 0, Math.PI * 2);
-        ctx.arc(tx - 26, h * 0.30, 32, 0, Math.PI * 2);
-        ctx.arc(tx + 26, h * 0.30, 32, 0, Math.PI * 2);
+        ctx.arc(tx, h * 0.23, 40, 0, Math.PI * 2);
+        ctx.arc(tx - 24, h * 0.29, 30, 0, Math.PI * 2);
+        ctx.arc(tx + 24, h * 0.29, 30, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       });
-
-      // Glowing Fireflies at Night
-      if (scInfo.isNight) {
-        ctx.fillStyle = '#fde047';
-        for (var ff = 0; ff < 7; ff++) {
-          var fxPos = w * (0.15 + ff * 0.12) + Math.sin(p * 10 + ff) * 12;
-          var fyPos = h * (0.35 + (ff % 3) * 0.08) + Math.cos(p * 12 + ff) * 10;
-          ctx.beginPath();
-          ctx.arc(fxPos, fyPos, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
     }
 
-    // 3. Ground / Moving Highway Road
-    ctx.fillStyle = (scInfo.world === 'road_bike' || scInfo.world === 'road_car') ? '#1e293b' : (scInfo.world === 'room' ? '#b08968' : (scInfo.isNight ? '#0f172a' : '#166534'));
-    ctx.lineWidth = 4.5;
+    // 3. Ground (Only draw road dashes if world is road_bike or road_car!)
+    var isRoad = (scInfo.world === 'road_bike' || scInfo.world === 'road_car');
+    ctx.fillStyle = isRoad ? '#1e293b' : (scInfo.world === 'room' ? '#a47e53' : (scInfo.isNight ? '#091510' : '#166534'));
+    ctx.lineWidth = 4;
     ctx.fillRect(-30, h * 0.62, w + 60, h * 0.42);
     ctx.strokeRect(-30, h * 0.62, w + 60, h * 0.42);
 
-    if (scInfo.world === 'road_bike' || scInfo.world === 'road_car') {
+    if (isRoad) {
       ctx.fillStyle = '#f8fafc';
       var dashOffset = (p * 180) % 45;
       for (var d = 0; d < 5; d++) {
@@ -529,179 +514,280 @@ const ENGINE_JS = `
       }
     }
 
-    // Helper: Draw Detailed Hand-Drawn Indian Character
-    function drawCharacter2D(cx, cy, role, walkPhase, isTalking) {
-      ctx.save();
-      ctx.lineWidth = 4;
-      var isFem = role === 'female';
-      var isKing = role === 'king';
-      var skinCol = isFem ? '#f3c69f' : '#e0a978';
-      var kurtaCol = isKing ? '#1e3a8a' : (isFem ? '#be185d' : (role === 'villain' ? '#18181b' : '#1d4ed8'));
-      var legSwing = Math.sin(walkPhase) * 8;
+    // 4. Stone Village Well (विहीर) if story mentions well/vihir!
+    if (scInfo.hasWell) {
+      var wxPos = scInfo.secondRole ? w * 0.66 : w * 0.5;
+      var wyPos = h * 0.62;
+      ctx.lineWidth = 3.5;
 
-      // Legs + Kolhapuri Footwear
-      ctx.fillStyle = isKing ? '#f8fafc' : (isFem ? '#581c87' : '#0f172a');
-      ctx.fillRect(cx - 22, cy + 34 + legSwing, 17, 54);
-      ctx.strokeRect(cx - 22, cy + 34 + legSwing, 17, 54);
-      ctx.fillRect(cx + 5, cy + 34 - legSwing, 17, 54);
-      ctx.strokeRect(cx + 5, cy + 34 - legSwing, 17, 54);
+      // Wooden Pulley Frame
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(wxPos - 46, wyPos - 68, 8, 72);
+      ctx.strokeRect(wxPos - 46, wyPos - 68, 8, 72);
+      ctx.fillRect(wxPos + 38, wyPos - 68, 8, 72);
+      ctx.strokeRect(wxPos + 38, wyPos - 68, 8, 72);
+      ctx.fillRect(wxPos - 52, wyPos - 72, 104, 9);
+      ctx.strokeRect(wxPos - 52, wyPos - 72, 104, 9);
 
-      ctx.fillStyle = '#78350f';
+      // Stone Brick Well Wall
+      ctx.fillStyle = scInfo.isNight ? '#334155' : '#64748b';
       ctx.beginPath();
-      ctx.ellipse(cx - 14, cy + 90 + legSwing, 13, 6, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 14, cy + 90 - legSwing, 13, 6, 0, 0, Math.PI * 2);
+      ctx.roundRect ? ctx.roundRect(wxPos - 56, wyPos - 14, 112, 54, 8) : ctx.fillRect(wxPos - 56, wyPos - 14, 112, 54);
       ctx.fill();
       ctx.stroke();
 
-      // Tailored Kurta / Tunic with Rounded Shoulders
-      ctx.fillStyle = kurtaCol;
+      // Stone Brick Lines
       ctx.beginPath();
-      ctx.moveTo(cx - 32, cy - 32);
-      ctx.lineTo(cx + 32, cy - 32);
-      ctx.lineTo(cx + (isFem ? 44 : 36), cy + 42);
-      ctx.lineTo(cx - (isFem ? 44 : 36), cy + 42);
+      ctx.moveTo(wxPos - 56, wyPos + 4);
+      ctx.lineTo(wxPos + 56, wyPos + 4);
+      ctx.moveTo(wxPos - 56, wyPos + 22);
+      ctx.lineTo(wxPos + 56, wyPos + 22);
+      ctx.moveTo(wxPos - 18, wyPos - 14);
+      ctx.lineTo(wxPos - 18, wyPos + 4);
+      ctx.moveTo(wxPos + 18, wyPos + 4);
+      ctx.lineTo(wxPos + 18, wyPos + 22);
+      ctx.stroke();
+    }
+
+    // 5. Pro Hand-Drawn Indian Character Function (Natural Oval Face, Almond Eyes, Saree/Dhoti/Kurta, Back-View Support)
+    function drawProCharacter(cx, cy, role, walkPhase, isTalking, isWhiteSaree, isBack) {
+      ctx.save();
+      ctx.lineWidth = 3.5;
+      var isFem = (role === 'female' || isWhiteSaree);
+      var isKing = (role === 'king');
+      var skinCol = isFem ? '#f1c29b' : '#dca372';
+      var outfitCol = isWhiteSaree ? '#f8fafc' : (isKing ? '#1e3a8a' : (isFem ? '#be185d' : (role === 'villain' ? '#18181b' : '#1d4ed8')));
+      var legSwing = Math.sin(walkPhase) * 6;
+
+      // Neck
+      ctx.fillStyle = skinCol;
+      ctx.fillRect(cx - 8, cy - 42, 16, 16);
+      ctx.strokeRect(cx - 8, cy - 42, 16, 16);
+
+      // Lower Body (Flowing Saree Pleats for Woman / Dhoti-Trousers for Man)
+      if (isFem) {
+        ctx.fillStyle = outfitCol;
+        ctx.beginPath();
+        ctx.moveTo(cx - 26, cy + 22);
+        ctx.lineTo(cx + 26, cy + 22);
+        ctx.lineTo(cx + 36, cy + 88);
+        ctx.lineTo(cx - 36, cy + 88);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Saree Pleat Lines
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy + 26);
+        ctx.lineTo(cx - 12, cy + 88);
+        ctx.moveTo(cx + 6, cy + 26);
+        ctx.lineTo(cx + 8, cy + 88);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = isKing ? '#f8fafc' : '#0f172a';
+        ctx.fillRect(cx - 20, cy + 32 + legSwing, 15, 52);
+        ctx.strokeRect(cx - 20, cy + 32 + legSwing, 15, 52);
+        ctx.fillRect(cx + 5, cy + 32 - legSwing, 15, 52);
+        ctx.strokeRect(cx + 5, cy + 32 - legSwing, 15, 52);
+
+        // Kolhapuri Chappals
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.ellipse(cx - 12, cy + 86 + legSwing, 12, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 12, cy + 86 - legSwing, 12, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Upper Torso (Natural Sloped Shoulders Kurta / Blouse)
+      ctx.fillStyle = outfitCol;
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 30);
+      ctx.quadraticCurveTo(cx, cy - 34, cx + 26, cy - 30);
+      ctx.lineTo(cx + 30, cy + 36);
+      ctx.lineTo(cx - 30, cy + 36);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Kurta Neck Collar & Gold Royal Sash
-      ctx.fillStyle = skinCol;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 32, 12, 0, Math.PI);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(cx - 26, cy - 28);
-      ctx.lineTo(cx + 30, cy + 36);
-      ctx.stroke();
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 4;
-
-      // Full Articulated Sleeves + Hands
-      var armSwing = Math.cos(walkPhase) * 10;
-      ctx.strokeStyle = kurtaCol;
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.moveTo(cx - 34, cy - 22);
-      ctx.quadraticCurveTo(cx - 52, cy + 4, cx - 42, cy + 24 + armSwing);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx + 34, cy - 22);
-      ctx.quadraticCurveTo(cx + 52, cy + 4, cx + 42, cy + 24 - armSwing);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 3.5;
-      ctx.fillStyle = skinCol;
-      ctx.beginPath();
-      ctx.arc(cx - 42, cy + 26 + armSwing, 9, 0, Math.PI * 2);
-      ctx.arc(cx + 42, cy + 26 - armSwing, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Ears & Head
-      ctx.fillStyle = skinCol;
-      ctx.beginPath();
-      ctx.arc(cx - 31, cy - 64, 7, 0, Math.PI * 2);
-      ctx.arc(cx + 31, cy - 64, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy - 66, 31, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Hair / Turban / Braid
-      ctx.fillStyle = isKing ? '#1d4ed8' : '#090d16';
-      ctx.beginPath();
-      ctx.arc(cx, cy - 73, 32, Math.PI * 1.05, Math.PI * 1.95);
-      ctx.fill();
-      ctx.stroke();
-
-      if (isKing) {
-        ctx.fillStyle = '#f59e0b';
+      // Saree Pallu Drape OR Royal Gold Sash
+      if (isFem) {
+        ctx.strokeStyle = isWhiteSaree ? '#cbd5e1' : '#facc15';
+        ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.moveTo(cx - 24, cy - 92);
-        ctx.lineTo(cx, cy - 114);
-        ctx.lineTo(cx + 24, cy - 92);
+        ctx.moveTo(cx - 24, cy - 28);
+        ctx.quadraticCurveTo(cx + 4, cy + 6, cx + 28, cy + 34);
+        ctx.stroke();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 3.5;
+      } else {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, cy - 26);
+        ctx.lineTo(cx + 24, cy + 32);
+        ctx.stroke();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 3.5;
+      }
+
+      // Natural Arms & Hands
+      var armSwing = Math.cos(walkPhase) * 7;
+      ctx.strokeStyle = isFem ? skinCol : outfitCol;
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, cy - 22);
+      ctx.quadraticCurveTo(cx - 42, cy + 4, cx - 34, cy + 24 + armSwing);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 28, cy - 22);
+      ctx.quadraticCurveTo(cx + 42, cy + 4, cx + 34, cy + 24 - armSwing);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 3;
+      ctx.fillStyle = skinCol;
+      ctx.beginPath();
+      ctx.arc(cx - 34, cy + 26 + armSwing, 7.5, 0, Math.PI * 2);
+      ctx.arc(cx + 34, cy + 26 - armSwing, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Natural Oval Head (Not a big round ball!)
+      ctx.fillStyle = skinCol;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 64, 24, 29, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (isBack && isFem) {
+        // Back-View Long Flowing Black Hair (पाठमोरी स्त्री)
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 64, 25, 30, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx - 24, cy - 62);
+        ctx.quadraticCurveTo(cx - 32, cy - 10, cx - 18, cy + 32);
+        ctx.lineTo(cx + 18, cy + 32);
+        ctx.quadraticCurveTo(cx + 32, cy - 10, cx + 24, cy - 62);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      } else if (isFem) {
+      } else {
+        // Ears
+        ctx.fillStyle = skinCol;
+        ctx.beginPath();
+        ctx.arc(cx - 24, cy - 62, 5.5, 0, Math.PI * 2);
+        ctx.arc(cx + 24, cy - 62, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Styled Hair / Royal Crown
+        ctx.fillStyle = isKing ? '#1d4ed8' : '#090d16';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 78, 25, 16, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        if (isKing) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(cx - 20, cy - 88);
+          ctx.lineTo(cx, cy - 108);
+          ctx.lineTo(cx + 20, cy - 88);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (isFem) {
+          // Side Bun / Long Hair behind shoulder
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath();
+          ctx.arc(cx + 22, cy - 50, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Bindi / Tilak
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 74, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Natural Almond Eyes + Eyebrows (No glass-frame line between eyes!)
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 15, cy - 70);
+        ctx.quadraticCurveTo(cx - 9, cy - 73, cx - 4, cy - 70);
+        ctx.moveTo(cx + 4, cy - 70);
+        ctx.quadraticCurveTo(cx + 9, cy - 73, cx + 15, cy - 70);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(cx - 9, cy - 64, 5.2, 3.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 9, cy - 64, 5.2, 3.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
         ctx.fillStyle = '#090d16';
         ctx.beginPath();
-        ctx.arc(cx + 28, cy - 48, 11, 0, Math.PI * 2);
+        ctx.arc(cx - 9, cy - 64, 2.3, 0, Math.PI * 2);
+        ctx.arc(cx + 9, cy - 64, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle Nose Bridge
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 63);
+        ctx.lineTo(cx - 2.5, cy - 55);
+        ctx.lineTo(cx + 2, cy - 54);
+        ctx.stroke();
+
+        // Mustache for Men + Natural Talking Lips
+        if (!isFem) {
+          ctx.beginPath();
+          ctx.moveTo(cx - 12, cy - 49);
+          ctx.quadraticCurveTo(cx, cy - 53, cx + 12, cy - 49);
+          ctx.stroke();
+        }
+
+        var mouthOpen = isTalking ? Math.abs(Math.sin(p * 40)) * 4 : 0.8;
+        ctx.fillStyle = isFem ? '#be123c' : '#991b1b';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 44, 6, 1.8 + mouthOpen, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
-
-      // Red Tilak / Bindi
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(cx, cy - 76, 3.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Expressive Eyes + Eyebrows + Nose
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(cx - 11, cy - 64, 6.5, 5, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 11, cy - 64, 6.5, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.arc(cx - 11, cy - 64, 2.8, 0, Math.PI * 2);
-      ctx.arc(cx + 11, cy - 64, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Nose & Animated Talking Mouth
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 63);
-      ctx.lineTo(cx - 3, cy - 55);
-      ctx.lineTo(cx + 3, cy - 55);
-      ctx.stroke();
-
-      if (!isFem) {
-        ctx.beginPath();
-        ctx.moveTo(cx - 15, cy - 50);
-        ctx.quadraticCurveTo(cx, cy - 55, cx + 15, cy - 50);
-        ctx.stroke();
-      }
-
-      var mouthOpen = isTalking ? Math.abs(Math.sin(p * 42)) * 5 : 1;
-      ctx.fillStyle = '#991b1b';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 45, 7, 2 + mouthOpen, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
 
       ctx.restore();
     }
 
-    // 4. Render Hero (and Second Character if present)
-    var heroX = scInfo.secondRole ? w * 0.36 : w * 0.5;
-    var heroY = scInfo.world === 'road_bike' ? h * 0.50 : h * 0.55 + Math.sin(p * 18) * 3;
-    drawCharacter2D(heroX, heroY, scInfo.heroRole, p * 20, true);
+    // 6. Position Characters Naturally Based on Scene (e.g., White Saree Woman sitting/standing near Well!)
+    if (scInfo.hasWhiteSaree && scInfo.hasWell) {
+      // Hero watching from left, Mysterious White Saree Woman at the Well on right!
+      drawProCharacter(w * 0.28, h * 0.56 + Math.sin(p * 14) * 2, scInfo.heroRole, p * 12, true, false, false);
+      drawProCharacter(w * 0.66, h * 0.50 + Math.sin(p * 10) * 2, 'female', 0, false, true, scInfo.isBackView);
+    } else {
+      var heroX = scInfo.secondRole ? w * 0.35 : w * 0.5;
+      var heroY = scInfo.world === 'road_bike' ? h * 0.50 : h * 0.55 + Math.sin(p * 18) * 3;
+      drawProCharacter(heroX, heroY, scInfo.heroRole, p * 20, true, false, false);
 
-    if (scInfo.secondRole) {
-      drawCharacter2D(w * 0.68, h * 0.55 + Math.cos(p * 18) * 3, scInfo.secondRole, p * 20 + 2, false);
+      if (scInfo.secondRole) {
+        drawProCharacter(w * 0.68, h * 0.55 + Math.cos(p * 18) * 3, scInfo.secondRole, p * 20 + 2, false, scInfo.hasWhiteSaree, scInfo.isBackView);
+      }
     }
 
-    // 5. Detailed Motorcycle with Headlight Beam, Handlebar & Spoke Wheels
+    // 7. Motorcycle with Headlight Cone
     if (scInfo.world === 'road_bike') {
       ctx.save();
-      var bx = heroX, by = heroY + 48;
+      var bx = scInfo.secondRole ? w * 0.35 : w * 0.5, by = h * 0.50 + 48;
       if (scInfo.isFallen) {
         ctx.translate(bx, by + 20);
         ctx.rotate(0.65);
         ctx.translate(-bx, -(by + 20));
       }
-      // Yellow Headlight Cone
       ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
       ctx.beginPath();
       ctx.moveTo(bx + 48, by - 8);
@@ -710,23 +796,12 @@ const ENGINE_JS = `
       ctx.closePath();
       ctx.fill();
 
-      // Motorcycle Body, Fuel Tank, Handlebar & Exhaust
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.fillStyle = '#dc2626';
       ctx.beginPath();
       ctx.roundRect ? ctx.roundRect(bx - 48, by - 6, 96, 26, 10) : ctx.fillRect(bx - 48, by - 6, 96, 26);
       ctx.fill();
       ctx.stroke();
-
-      // Chrome Handlebar & Headlight
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(bx + 32, by - 6);
-      ctx.lineTo(bx + 24, by - 26);
-      ctx.stroke();
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 4;
 
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
@@ -734,113 +809,72 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Front & Rear Spoke Wheels
       [bx - 38, bx + 38].forEach(function(wx) {
         ctx.fillStyle = '#090d16';
         ctx.beginPath();
-        ctx.arc(wx, by + 26, 21, 0, Math.PI * 2);
+        ctx.arc(wx, by + 26, 20, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#94a3b8';
         ctx.beginPath();
-        ctx.arc(wx, by + 26, 10, 0, Math.PI * 2);
+        ctx.arc(wx, by + 26, 9, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       });
       ctx.restore();
     }
 
-    // 6. Detailed Animated Dog / Tiger (4 Legs, Ears, Tail & Barking Jaw)
+    // 8. Animated Dog / Tiger
     if (scInfo.animalType) {
       var dx = w * 0.20 + Math.sin(p * 14) * 14;
       var dy = h * 0.65;
-      var aCol = scInfo.animalType === 'tiger' ? '#ea580c' : '#334155';
       ctx.lineWidth = 3.5;
-      ctx.fillStyle = aCol;
-
-      // Wagging Tail
-      ctx.beginPath();
-      ctx.moveTo(dx - 28, dy - 10);
-      ctx.quadraticCurveTo(dx - 44, dy - 26 + Math.sin(p * 30) * 8, dx - 38, dy - 34);
-      ctx.stroke();
-
-      // 4 Running Legs
+      ctx.fillStyle = scInfo.animalType === 'tiger' ? '#ea580c' : '#334155';
       var lOff = Math.sin(p * 28) * 6;
       ctx.fillRect(dx - 22, dy + 10, 8, 22 + lOff);
       ctx.strokeRect(dx - 22, dy + 10, 8, 22 + lOff);
       ctx.fillRect(dx + 14, dy + 10, 8, 22 - lOff);
       ctx.strokeRect(dx + 14, dy + 10, 8, 22 - lOff);
-
-      // Torso & Head with Pointed Ears
       ctx.fillRect(dx - 28, dy - 14, 56, 26);
       ctx.strokeRect(dx - 28, dy - 14, 56, 26);
-
       ctx.beginPath();
-      ctx.arc(dx + 28, dy - 16, 16, 0, Math.PI * 2);
+      ctx.arc(dx + 28, dy - 16, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-
-      // Pointed Ears
-      ctx.beginPath();
-      ctx.moveTo(dx + 18, dy - 28);
-      ctx.lineTo(dx + 22, dy - 42);
-      ctx.lineTo(dx + 28, dy - 28);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Glowing Eye & Snout
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(dx + 34, dy - 19, 3.5, 0, Math.PI * 2);
-      ctx.fill();
     }
 
-    // 7. Floating Vetal / Ghost Spirit
-    if (scInfo.hasGhost) {
-      var gx = w * 0.78;
-      var gy = h * 0.42 + Math.sin(p * 14) * 10;
-      ctx.lineWidth = 4;
+    // 9. Ghost / Spirit
+    if (scInfo.hasGhost && !scInfo.hasWhiteSaree) {
+      var gx = w * 0.78, gy = h * 0.42 + Math.sin(p * 14) * 10;
+      ctx.lineWidth = 3.5;
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
-      ctx.arc(gx, gy, 28, Math.PI, 0);
-      ctx.lineTo(gx + 28, gy + 32);
-      ctx.lineTo(gx + 14, gy + 22);
-      ctx.lineTo(gx, gy + 34);
-      ctx.lineTo(gx - 14, gy + 22);
-      ctx.lineTo(gx - 28, gy + 32);
+      ctx.arc(gx, gy, 26, Math.PI, 0);
+      ctx.lineTo(gx + 26, gy + 30);
+      ctx.lineTo(gx, gy + 22);
+      ctx.lineTo(gx - 26, gy + 30);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
-      ctx.arc(gx - 9, gy - 4, 4.5, 0, Math.PI * 2);
-      ctx.arc(gx + 9, gy - 4, 4.5, 0, Math.PI * 2);
+      ctx.arc(gx - 8, gy - 4, 4, 0, Math.PI * 2);
+      ctx.arc(gx + 8, gy - 4, 4, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 8. Flickering Campfire at Night
-    if (scInfo.isNight || scInfo.hasFire) {
-      var fx = w * 0.85, fy = h * 0.74;
-      ctx.lineWidth = 3.5;
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(fx - 20, fy - 4, 40, 8);
-      ctx.strokeRect(fx - 20, fy - 4, 40, 8);
-
-      ctx.fillStyle = '#f97316';
-      ctx.beginPath();
-      ctx.moveTo(fx - 16, fy - 4);
-      ctx.quadraticCurveTo(fx, fy - 44 - Math.sin(p * 26) * 8, fx + 16, fy - 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.moveTo(fx - 8, fy - 4);
-      ctx.quadraticCurveTo(fx, fy - 28 - Math.cos(p * 26) * 6, fx + 8, fy - 4);
-      ctx.closePath();
-      ctx.fill();
+    // 10. Drifting White Fog / Mist Layers (दाट धुके) when story mentions fog/mist/amavasya!
+    if (scInfo.hasFog || (scInfo.isNight && scInfo.hasWell)) {
+      for (var fg = 0; fg < 4; fg++) {
+        var fogX = ((w * 0.25 * fg + p * 110) % (w + 180)) - 90;
+        var fogY = h * (0.58 + fg * 0.06);
+        var fogGrad = ctx.createRadialGradient(fogX, fogY, 10, fogX, fogY, 115);
+        fogGrad.addColorStop(0, 'rgba(226, 232, 240, 0.34)');
+        fogGrad.addColorStop(1, 'rgba(226, 232, 240, 0)');
+        ctx.fillStyle = fogGrad;
+        ctx.beginPath();
+        ctx.arc(fogX, fogY, 115, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();
