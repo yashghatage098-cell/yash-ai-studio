@@ -39,7 +39,18 @@ const HTML_PAGE = `<!DOCTYPE html>
     <p>Fluid Character Motion • Flying Spears • Stealth Rocks • Snow & Stars • Gallery Save</p>
   </div>
   <div class="card">
-    <label>1. Paste your English Stone Age Story / Scene Script:</label>
+    <div style="background:#292524; border:1px solid #d97706; border-radius:10px; padding:10px; margin-bottom:10px;">
+      <label style="color:#fbbf24;">✨ Quick Auto-Story (Enter ANY Topic in Marathi / Hindi / English):</label>
+      <div style="display:flex; gap:6px; margin-top:4px;">
+        <input id="topicInput" type="text" placeholder="e.g. लांडग्याची मैत्री / Ocean Voyage / T-Rex Fight..." style="flex:1; padding:9px; border-radius:8px; border:1px solid #57534e; background:#1c1917; color:#fff; font-size:13px;" />
+        <button id="autoStoryBtn" type="button" style="padding:9px 12px; border:none; border-radius:8px; background:#f59e0b; color:#000; font-weight:bold; font-size:12px;">🪄 Write & Go</button>
+      </div>
+      <details style="margin-top:6px;">
+        <summary style="font-size:11px; color:#a8a29e;">🔑 Optional: Add Free Gemini API Key for Unlimited Cloud AI Stories</summary>
+        <input id="apiKeyInput" type="password" placeholder="Paste AIzaSy... Gemini API Key here" style="width:100%; margin-top:5px; padding:7px; border-radius:6px; border:1px solid #44403c; background:#1c1917; color:#fff; font-size:11px;" />
+      </details>
+    </div>
+    <label>1. Or Edit / Paste English Stone Age Scene Script:</label>
     <textarea id="storyInput" placeholder="Example:
 Hungry Stone Age tribe sitting inside a dark cave during a cold winter night.
 A brave Stone Age hunter sharpening a sharp flint stone spear near a glowing campfire.
@@ -1876,6 +1887,127 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     reader.readAsDataURL(finalBlob);
   }
 
+  // Load saved API key if present
+  try {
+    var savedK = localStorage.getItem('yash_gemini_key');
+    if (savedK) document.getElementById('apiKeyInput').value = savedK;
+  } catch (e) {}
+
+  function buildOfflineTopicScript(topic) {
+    var tp = topic.toLowerCase();
+    if (/(wolf|dog|landga|कुत्रा|लांडगा|मैत्री)/.test(tp)) {
+      return [
+        "Cold winter night in the ancient Stone Age valley with a glowing campfire outside a rocky cave.",
+        "A pack of wild gray wolves watching the prehistoric tribe from the dark misty forest.",
+        "A brave muscular Stone Age hunter sitting near the campfire eating roasted meat.",
+        "A hungry wounded wolf pup limping slowly out of the dark bushes toward the warm fire.",
+        "The kind hunter kneeling down and feeding roasted meat to the friendly wolf pup.",
+        "Early morning golden sunrise in the forest as the loyal wolf walks beside the hunter.",
+        "A fierce saber tiger attacking in the misty jungle as the brave wolf defends the hunter.",
+        "Happy Stone Age tribe celebrating and dancing around the campfire under a starry night sky."
+      ].join("\n");
+    } else if (/(ocean|sea|island|boat|raft|समुद्र|बेट|नाव|तराफा)/.test(tp)) {
+      return [
+        "Ancient Stone Age tribe standing on a sandy beach looking out at a vast blue ocean under a golden sky.",
+        "Prehistoric builders tying multiple wooden logs together with strong vines to make a large ocean raft.",
+        "Brave muscular Stone Age explorers paddling across the deep blue ocean waves.",
+        "Sailing across the calm ocean waves under a bright starry night sky.",
+        "A mysterious green tropical island appearing on the horizon at golden sunrise across the ocean.",
+        "Happy Stone Age explorers landing their wooden boats on the new island beach and lighting a campfire.",
+        "Prehistoric tribe gathering sweet tropical fruits and catching fish near the island river.",
+        "Heroic prehistoric navigator standing proudly on a coastal cliff looking over the ocean at sunrise."
+      ].join("\n");
+    } else if (/(wheel|cart|chak|चाक|गाडी)/.test(tp)) {
+      return [
+        "Ancient Stone Age village in a rocky valley where tired humans carry heavy stones and wood on their backs.",
+        "A steep rocky mountain during a heavy rain storm as giant round boulders roll down fast.",
+        "A surprised prehistoric man watching a heavy round log roll smoothly down a grassy hill.",
+        "Stone Age thinker sitting near a glowing campfire drawing round circles in the dirt with a stick.",
+        "Prehistoric men cutting a thick fallen tree trunk using sharp stone axes in the sunlit forest.",
+        "Two Stone Age workers placing heavy rocks on top of round wooden logs and pushing them forward.",
+        "A Stone Age craftsman carving a thick round wooden disc with a hole in the center using flint tools.",
+        "A prehistoric wooden cart loaded with heavy stones and crops moving easily across the valley."
+      ].join("\n");
+    } else if (/(dino|trex|monster|डायनासोर|शिकार|hunt)/.test(tp)) {
+      return [
+        "Hungry Stone Age tribe sitting inside a dark cave during a cold winter night.",
+        "A brave muscular Stone Age hunter sharpening a sharp flint stone spear near a glowing campfire.",
+        "Early morning golden sunrise in the misty forest as hunters walk quietly with wooden spears.",
+        "A giant terrifying dinosaur roaring loudly in the dense prehistoric jungle.",
+        "The Stone Age hunters hiding behind rocks and signaling silently in the dense forest.",
+        "Hunters running fast and throwing stone spears together in an intense action attack.",
+        "Happy Stone Age tribe carrying food back to their village under the sunset sky.",
+        "Prehistoric tribe celebrating and dancing around a bright campfire under the starry night sky."
+      ].join("\n");
+    } else if (/(fire|aag|आग|अग्नी)/.test(tp)) {
+      return [
+        "Cold winter night in a dark rocky cave as the Stone Age tribe shivers around unlit wood.",
+        "Heavy thunder storm outside while the scared tribe shelters inside the dark cave.",
+        "A brave muscular Stone Age thinker rubbing two flint stones together creating bright glowing sparks.",
+        "Dry leaves catching a warm golden flame as the first campfire lights up the dark cave.",
+        "Prehistoric hunters cooking roasted meat and potatoes over the glowing campfire.",
+        "A brave hunter holding a burning wooden torch walking through the dark misty forest at night.",
+        "Ancient Stone Age artist painting colorful animals on the cave wall by warm torchlight.",
+        "Happy tribe dancing and cheering around the blazing campfire under the starry night sky."
+      ].join("\n");
+    } else {
+      return [
+        "Early morning golden sunrise in the ancient Stone Age valley as the tribe wakes up near a rocky cave.",
+        "Brave muscular Stone Age hunters walking quietly through the misty green forest with wooden spears.",
+        "Prehistoric women gathering sweet wild fruits and shaping clay pots near a sparkling blue river.",
+        "A sudden heavy rain storm with thunder as the tribe shelters inside their warm cave around a fire.",
+        "Prehistoric builders tying wooden logs together to cross the wide flowing river on a raft.",
+        "A brave hunter sharpening a flint stone spear near the glowing campfire at sunset.",
+        "Happy Stone Age tribe sharing roasted food and celebrating together under a starry night sky.",
+        "Heroic prehistoric leader standing proudly on a mountain cliff looking over the golden valley at sunrise."
+      ].join("\n");
+    }
+  }
+
+  async function autoWriteAndGenerate() {
+    var topic = document.getElementById('topicInput').value.trim();
+    if (!topic) {
+      setStatus('⚠️ Type any topic first (e.g. Wolf Friendship, Ocean Voyage, Wheel, Fire)!');
+      return;
+    }
+    var apiKey = document.getElementById('apiKeyInput').value.trim();
+    if (apiKey) {
+      try { localStorage.setItem('yash_gemini_key', apiKey); } catch (e) {}
+    }
+
+    var btn = document.getElementById('autoStoryBtn');
+    btn.disabled = true;
+    setStatus('🪄 Writing 8-Scene Cinema Script for "' + topic + '"...');
+
+    var generatedScript = '';
+    if (apiKey) {
+      try {
+        var promptText = 'Write an 8-sentence visual Stone Age animated story script in simple English about: "' + topic + '". Rules: Exactly 8 short descriptive sentences, each ending with a period, no numbering, no bullet points, no intro text. Include visual actions like cave, campfire, spear hunting, river raft, wolves, dinosaurs, wheel cart, or sunset celebration where fitting.';
+        var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }]
+          })
+        });
+        var json = await resp.json();
+        if (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts[0]) {
+          generatedScript = json.candidates[0].content.parts[0].text.trim();
+        }
+      } catch (err) {}
+    }
+
+    if (!generatedScript) {
+      generatedScript = buildOfflineTopicScript(topic);
+    }
+
+    document.getElementById('storyInput').value = generatedScript;
+    btn.disabled = false;
+    setStatus('✅ Script Written! Starting 3D Video Render...');
+    startStoneAgeVideo();
+  }
+
+  document.getElementById('autoStoryBtn').addEventListener('click', autoWriteAndGenerate);
   document.getElementById('genBtn').addEventListener('click', startStoneAgeVideo);
   document.getElementById('stopBtn').addEventListener('click', stopStoneAgeVideo);
   document.getElementById('saveBtn').addEventListener('click', saveStoneAgeVideo);
