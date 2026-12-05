@@ -121,20 +121,25 @@ const ENGINE_JS = `
 
   function setStatus(m) { statusText.innerText = m; }
 
-  // 1. Stone Age & Prehistoric Story NLP Parser
+  // 1. Context-Aware Stone Age Story NLP Parser (Detects Every Prop & Action)
   function analyzeStoneAgeLine(text) {
-    var t = " " + text.toLowerCase().replace(/[.,!?।]/g, " ") + " ";
+    var t = " " + text.toLowerCase().replace(/[.,!?।()]/g, " ") + " ";
 
     var hasCave = /(cave|shelter|den|rock|guha|गुहा|गुहेत|गुहेबाहेर|कंदरा|पत्थर)/.test(t);
     var hasVolcano = /(volcano|lava|eruption|mountain|ज्वालामुखी|लावा|डोंगर|पहाड़)/.test(t);
-    var hasFire = /(fire|campfire|torch|flame|smoke|आग|शेकोटी|मशाल|अग्नि|धूर)/.test(t) || hasCave;
+    var hasFire = /(fire|campfire|torch|flame|smoke|आग|शेकोटी|मशाल|अग्नि|धूर)/.test(t);
     var hasDino = /(dino|dinosaur|trex|t-rex|monster|giant|beast|डायनासोर|डायनोसॉर|राक्षस|महाकाय)/.test(t);
     var hasMammoth = /(mammoth|elephant|tusk|मॅमथ|हत्ती|हाथी)/.test(t);
     var hasTiger = /(tiger|lion|wolf|animal|animals|hunt|वाघ|सिंह|लांडगा|प्राणी|शिकार|जानवर)/.test(t);
     var hasRiver = /(river|water|lake|stream|waterfall|नदी|पाणी|तलाव|धबधबा)/.test(t);
+    var hasRain = /(rain|rainy|monsoon|storm|पाऊस|पावसामुळे|पावसाळ्यात|वादळ|बारिश)/.test(t);
+    var hasSun = /(sun|sunlight|heat|hot|ऊन|उन्हामुळे|सूर्य|धूप)/.test(t);
+    var hasFruits = /(fruit|fruits|berry|berries|leaves|food|फळे|फळांमधून|फळांमध्ये|कच्ची फळे|पालेभाज्या|अन्न|फल)/.test(t);
+    var hasPit = /(pit|hole|hollow|ground|खड्डा|खड्ड्यात|खड्ड्यातील|गड्ढा)/.test(t);
+    var hasDrink = /(juice|drink|taste|fermentation|wine|रस|प्यायला|चव|किण्वन|पिऊन)/.test(t);
     var isRedMoon = /(red moon|blood moon|लाल चंद्र|रक्तचंद्र)/.test(t);
-    var hasShadow = /(shadow|ghost|spirit|red eyes|witch|सावली|भूत|आत्मा|लाल डोळे|चेटकीण|परछाई)/.test(t);
     var isNight = /(night|dark|midnight|moon|amavasya|रात्र|रात्री|अंधार|काळोख|अमावस्या|अमावस्येच्या|चंद्र|रात)/.test(t) || isRedMoon;
+    var hasShadow = /(shadow|ghost|spirit|red eyes|witch|सावली|भूत|आत्मा|लाल डोळे|चेटकीण|परछाई)/.test(t);
 
     var hasTribe = /(tribe|group|clan|people|hunters|टोळी|आदिमानव|समूह|शिकारी|कबीला)/.test(t);
     var hasWoman = /(woman|girl|mother|wife|स्त्री|मुलगी|आई|बायको|महिला)/.test(t);
@@ -144,7 +149,7 @@ const ENGINE_JS = `
     var emotion = 'neutral';
     if (/(scared|fear|afraid|silent|quiet|शांत|घाबर|भीती|डर)/.test(t)) emotion = 'scared';
     else if (/(attack|fight|roar|angry|hunt|हल्ला|गर्जना|रागाने|शिकार)/.test(t)) emotion = 'angry';
-    else if (/(happy|dance|celebrate|joy|आनंद|नाच|खुश)/.test(t)) emotion = 'happy';
+    else if (/(happy|dance|celebrate|joy|sweet|आनंद|नाच|खुश|गोड)/.test(t)) emotion = 'happy';
 
     return {
       hasCave: hasCave,
@@ -154,6 +159,11 @@ const ENGINE_JS = `
       hasMammoth: hasMammoth,
       hasTiger: hasTiger,
       hasRiver: hasRiver,
+      hasRain: hasRain,
+      hasSun: hasSun,
+      hasFruits: hasFruits,
+      hasPit: hasPit,
+      hasDrink: hasDrink,
       isNight: isNight,
       isRedMoon: isRedMoon,
       hasShadow: hasShadow,
@@ -445,6 +455,19 @@ const ENGINE_JS = `
         ctx.fill();
       }
 
+      } else if (weapon === 'bowl' || weapon === 'fruit') {
+        // Holding Coconut/Stone Bowl of Juice OR Fresh Fruit!
+        ctx.fillStyle = weapon === 'bowl' ? '#78350f' : '#ef4444';
+        ctx.beginPath();
+        if (weapon === 'bowl') {
+          ctx.arc(cx + 33, cy + 20 + armSwing, 11, 0, Math.PI);
+        } else {
+          ctx.arc(cx + 33, cy + 18 + armSwing, 9, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
+
       // Ears & Natural Oval Head
       ctx.fillStyle = skinCol;
       ctx.beginPath();
@@ -536,7 +559,8 @@ const ENGINE_JS = `
       drawCaveman(w * 0.66, h * 0.58 + Math.sin(p * 14) * 2, 'kid', p * 14, false, null, sc.emotion);
     } else {
       var hx = (sc.hasDino || sc.hasMammoth || sc.hasTiger || sc.hasShadow) ? w * 0.32 : w * 0.42;
-      drawCaveman(hx, h * 0.56 + Math.sin(p * 16) * 3, sc.hasElder ? 'elder' : 'man', p * 18, true, sc.isNight ? 'torch' : 'spear', sc.emotion);
+      var wpn = sc.hasDrink ? 'bowl' : (sc.hasFruits ? 'fruit' : (sc.isNight || sc.hasFire ? 'torch' : 'spear'));
+      drawCaveman(hx, h * 0.56 + Math.sin(p * 16) * 3, sc.hasElder ? 'elder' : 'man', p * 18, true, wpn, sc.emotion);
       if (sc.hasWoman || sc.hasKid) {
         drawCaveman(w * 0.58, h * 0.57, sc.hasKid ? 'kid' : 'woman', p * 16, false, null, sc.emotion);
       }
@@ -667,6 +691,63 @@ const ENGINE_JS = `
       ctx.lineTo(txPos - 32, tyPos + 5);
       ctx.lineTo(txPos - 29, tyPos - 6);
       ctx.fill();
+    }
+
+    // 11B. Stone Pit & Fermenting Colorful Fruits (खड्डा आणि फळे / किण्वन)
+    if (sc.hasPit || sc.hasFruits) {
+      var px = w * 0.68, py = h * 0.72;
+      ctx.lineWidth = 3.5;
+      // Dark Earth Pit Oval
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 56, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Colorful Fruits (Apples, Mangoes, Berries) inside Pit or on Ground
+      var fruitCols = ['#ef4444', '#f59e0b', '#84cc16', '#ec4899', '#eab308'];
+      for (var fi = 0; fi < 7; fi++) {
+        ctx.fillStyle = fruitCols[fi % fruitCols.length];
+        var fxItem = px - 30 + fi * 10;
+        var fyItem = py - 4 + (fi % 2) * 6;
+        ctx.beginPath();
+        ctx.arc(fxItem, fyItem, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Rising Fermentation Bubbles if Juice/Fermentation!
+      if (sc.hasDrink) {
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+        for (var b = 0; b < 5; b++) {
+          var byBub = py - 14 - ((p * 70 + b * 14) % 45);
+          ctx.beginPath();
+          ctx.arc(px - 20 + b * 10, byBub, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // 11C. Prehistoric Sun & Rain Streaks (ऊन आणि पाऊस)
+    if (sc.hasSun) {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(w * 0.22, h * 0.18, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (sc.hasRain) {
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.75)';
+      ctx.lineWidth = 2.5;
+      for (var rn = 0; rn < 28; rn++) {
+        var rx = ((rn * 39 + p * 120) % (w + 40)) - 20;
+        var ry = ((rn * 57 + p * 650) % h);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 6, ry + 18);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#090d16';
     }
 
     // 12. Crackling Stone-Circle Campfire (शेकोटी)
