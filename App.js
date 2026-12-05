@@ -11,6 +11,7 @@ const HTML_PAGE = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   * { box-sizing: border-box; font-family: sans-serif; }
   body { margin: 0; padding: 14px; background: #0c0a09; color: #fafaf9; }
@@ -37,12 +38,12 @@ const HTML_PAGE = `<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <h1>🦖 YASH Stone Age & Dinosaur Studio</h1>
-    <p>अश्मयुग • आदिमानव • दगडी गुहा • डायनासोर • व्हॉइस + म्युझिक</p>
+    <h1>🎬 YASH 3D Stone Age Cinema Studio</h1>
+    <p>3D Pixar-Style आदिमानव • दगडी चबुतरा • वाफाळणारे अन्न • डायनासोर • Zero Limit</p>
   </div>
   <div class="card">
     <label>१. तुमची अश्मयुगाची / डायनासोरची स्टोरी इथे पेस्ट करा:</label>
-    <textarea id="storyInput" placeholder="उदा. हजारो वर्षांपूर्वी अश्मयुगाच्या काळात मानव जंगलातील कच्ची फळे आणि पालेभाज्या खाऊन जगत होता..."></textarea>
+    <textarea id="storyInput" placeholder="उदा. हजारो वर्षांपूर्वी अश्मयुगाच्या काळात आदिमानवांनी दगडावर वाफाळणारे बटाटे आणि फळे शिजवण्याची कला शोधली..."></textarea>
 
     <div class="row">
       <div class="col">
@@ -84,20 +85,21 @@ const HTML_PAGE = `<!DOCTYPE html>
     </div>
 
     <div style="margin-top: 10px;">
-      <label>६. Sarvam AI Voice Key (ऐच्छिक — खऱ्या मानवी आवाजासाठी):</label>
-      <input id="sarvamKey" type="password" placeholder="रिकामे ठेवले तरी इनबिल्ट व्हॉइस + आदिवासी ड्रम म्युझिक चालेल" />
+      <label>६. Sarvam AI Voice Key (ऐच्छिक):</label>
+      <input id="sarvamKey" type="password" placeholder="रिकामे ठेवले तरी इनबिल्ट व्हॉइस + आदिवासी म्युझिक चालेल" />
     </div>
 
-    <button class="btn btn-primary" id="genBtn">🦖 अश्मयुग व्हिडिओ तयार करा (8s सीन + व्हॉइस + म्युझिक)</button>
+    <button class="btn btn-primary" id="genBtn">🎬 3D अश्मयुग व्हिडिओ तयार करा (Zero Limit)</button>
     <button class="btn btn-danger" id="stopBtn">⏹️ थांबवा / रिसेट करा</button>
-    <div class="status" id="statusText">✅ Stone Age स्टुडिओ रेडी! स्टोरी पेस्ट करून वरचे नारिंगी बटण दाबा.</div>
+    <div class="status" id="statusText">✅ 3D Pixar-Style Stone Age Engine रेडी!</div>
   </div>
 
   <div class="card">
-    <label>📺 लाईव्ह अश्मयुग व्हिडिओ प्रिव्ह्यू:</label>
+    <label>📺 लाईव्ह 3D व्हिडिओ प्रिव्ह्यू:</label>
     <div class="stage">
       <div class="canvas-box">
-        <canvas id="subCanvas" width="360" height="640"></canvas>
+        <canvas id="outCanvas" width="360" height="640"></canvas>
+        <canvas id="glCanvas" width="360" height="640" style="display:none;"></canvas>
       </div>
     </div>
     <button class="btn btn-success" id="saveBtn">⬇️ व्हिडिओ गॅलरीमध्ये डाउनलोड / सेव्ह करा</button>
@@ -108,8 +110,8 @@ const HTML_PAGE = `<!DOCTYPE html>
 
 const ENGINE_JS = `
 (function() {
-  if (window.__yashStoneAgeStudio) return;
-  window.__yashStoneAgeStudio = true;
+  if (window.__yash3DStoneAge) return;
+  window.__yash3DStoneAge = true;
 
   var finalBlob = null;
   var cancelRender = false;
@@ -121,643 +123,199 @@ const ENGINE_JS = `
 
   function setStatus(m) { statusText.innerText = m; }
 
-  // 1. Context-Aware Stone Age Story NLP Parser
+  // 1. Stone Age Story Analyzer
   function analyzeStoneAgeLine(text) {
     var t = " " + text.toLowerCase().replace(/[.,!?।()]/g, " ") + " ";
-
-    var hasCave = /(cave|shelter|den|rock|guha|गुहा|गुहेत|गुहेबाहेर|कंदरा|पत्थर)/.test(t);
-    var hasVolcano = /(volcano|lava|eruption|mountain|ज्वालामुखी|लावा|डोंगर|पहाड़)/.test(t);
-    var hasFire = /(fire|campfire|torch|flame|smoke|आग|शेकोटी|मशाल|अग्नि|धूर)/.test(t);
-    var hasDino = /(dino|dinosaur|trex|t-rex|monster|giant|beast|डायनासोर|डायनोसॉर|राक्षस|महाकाय)/.test(t);
-    var hasMammoth = /(mammoth|elephant|tusk|मॅमथ|हत्ती|हाथी)/.test(t);
-    var hasTiger = /(tiger|lion|wolf|animal|animals|hunt|वाघ|सिंह|लांडगा|प्राणी|शिकार|जानवर)/.test(t);
-    var hasRiver = /(river|water|lake|stream|waterfall|नदी|पाणी|तलाव|धबधबा)/.test(t);
-    var hasRain = /(rain|rainy|monsoon|storm|पाऊस|पावसामुळे|पावसाळ्यात|वादळ|बारिश)/.test(t);
-    var hasSun = /(sun|sunlight|heat|hot|ऊन|उन्हामुळे|सूर्य|धूप)/.test(t);
-    var hasFruits = /(fruit|fruits|berry|berries|leaves|grapes|grain|honey|food|फळे|फळांमधून|फळांमध्ये|कच्ची फळे|पालेभाज्या|द्राक्षे|मध|धान्य|अन्न|फल)/.test(t);
-    var hasPit = /(pit|hole|hollow|ground|खड्डा|खड्ड्यात|खड्ड्यातील|गड्ढा)/.test(t);
-    var hasDrink = /(juice|drink|taste|fermentation|wine|intoxication|रस|प्यायला|चव|किण्वन|आंबवून|नशा|पिऊन)/.test(t);
-    var isRedMoon = /(red moon|blood moon|लाल चंद्र|रक्तचंद्र)/.test(t);
-    var isNight = /(night|dark|midnight|moon|amavasya|रात्र|रात्री|अंधार|काळोख|अमावस्या|अमावस्येच्या|चंद्र|रात)/.test(t) || isRedMoon;
-    var hasShadow = /(shadow|ghost|spirit|red eyes|witch|सावली|भूत|आत्मा|लाल डोळे|चेटकीण|परछाई)/.test(t);
-
-    var hasTribe = /(tribe|group|clan|people|hunters|टोळी|आदिमानव|मानवाने|समूह|शिकारी|कबीला)/.test(t);
-    var hasWoman = /(woman|girl|mother|wife|स्त्री|मुलगी|आई|बायको|महिला)/.test(t);
-    var hasKid = /(child|kid|boy|son|मुलगा|बाळ|मूल|बच्चा)/.test(t);
-    var hasElder = /(chief|elder|old|wise|प्रमुख|वृद्ध|आजोबा|म्हातारा)/.test(t);
-
-    var emotion = 'neutral';
-    if (/(scared|fear|afraid|silent|quiet|शांत|घाबर|भीती|डर)/.test(t)) emotion = 'scared';
-    else if (/(attack|fight|roar|angry|hunt|हल्ला|गर्जना|रागाने|शिकार)/.test(t)) emotion = 'angry';
-    else if (/(happy|dance|celebrate|joy|sweet|like|आनंद|नाच|खुश|गोड|आवडला)/.test(t)) emotion = 'happy';
+    var hasFood = /(food|potato|potatoes|cook|cooked|fire|eat|fruit|fruits|feast|discover|बटाटे|अन्न|फळे|शिजव|आग|खाऊ|रस|चव|शोध)/.test(t);
+    var hasCave = /(cave|shelter|rock|guha|गुहा|गुहेत|कंदरा)/.test(t);
+    var hasDino = /(dino|dinosaur|trex|monster|beast|डायनासोर|डायनोसॉर|राक्षस)/.test(t);
+    var hasTiger = /(tiger|lion|wolf|hunt|animal|वाघ|सिंह|लांडगा|शिकार|प्राणी)/.test(t);
+    var isNight = /(night|dark|midnight|moon|amavasya|रात्र|रात्री|अंधार|काळोख|अमावस्या|चंद्र)/.test(t);
+    var hasRain = /(rain|storm|पाऊस|पावसामुळे|पावसाळ्यात|वादळ)/.test(t);
 
     return {
+      hasFood: hasFood || (!hasDino && !hasTiger),
       hasCave: hasCave,
-      hasVolcano: hasVolcano,
-      hasFire: hasFire,
       hasDino: hasDino,
-      hasMammoth: hasMammoth,
       hasTiger: hasTiger,
-      hasRiver: hasRiver,
-      hasRain: hasRain,
-      hasSun: hasSun,
-      hasFruits: hasFruits,
-      hasPit: hasPit,
-      hasDrink: hasDrink,
       isNight: isNight,
-      isRedMoon: isRedMoon,
-      hasShadow: hasShadow,
-      hasTribe: hasTribe,
-      hasWoman: hasWoman,
-      hasKid: hasKid,
-      hasElder: hasElder,
-      emotion: emotion,
-      mood: (hasDino || isNight || hasShadow) ? 'horror' : (hasTiger ? 'action' : 'happy')
+      hasRain: hasRain,
+      mood: (hasDino || isNight) ? 'horror' : (hasTiger ? 'action' : 'happy')
     };
   }
 
-  // 2. Ultra-Detailed Stone Age & Dinosaur Illustration Engine
-  function drawStoneAgeScene(ctx, w, h, sc, p, shot) {
-    ctx.save();
-    var zoom = 1.0 + (shot === 0 ? p * 0.09 : (shot === 1 ? (1 - p) * 0.09 : 0.06));
-    var panX = shot === 1 ? (p - 0.5) * 20 : (shot === 2 ? (0.5 - p) * 20 : 0);
-    ctx.translate(w / 2 + panX, h / 2);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-w / 2, -h / 2);
+  // 2. 3D Pixar-Style Caveman Builder (Tall Mustache, Curly Smiling, Top-Bun)
+  function build3DCaveman(THREE, variant) {
+    var group = new THREE.Group();
+    var skinHex = variant === 'curly' ? 0xe0a278 : (variant === 'bun' ? 0xd49166 : 0xd99b72);
+    var skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.55 });
+    var furHex = variant === 'curly' ? 0x5c3a21 : (variant === 'bun' ? 0x9a4e1c : 0xc2935b);
+    var furMat = new THREE.MeshStandardMaterial({ color: furHex, roughness: 0.88 });
+    var hairMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.85 });
 
-    // 1. Prehistoric Sky
-    var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    if (sc.isRedMoon) {
-      bgGrad.addColorStop(0, '#090306');
-      bgGrad.addColorStop(0.55, '#450a0a');
-      bgGrad.addColorStop(1, '#1c1917');
-    } else if (sc.isNight) {
-      bgGrad.addColorStop(0, '#050811');
-      bgGrad.addColorStop(0.55, '#111827');
-      bgGrad.addColorStop(1, '#1c1917');
-    } else if (sc.hasRain) {
-      bgGrad.addColorStop(0, '#334155');
-      bgGrad.addColorStop(0.55, '#64748b');
-      bgGrad.addColorStop(1, '#94a3b8');
-    } else {
-      bgGrad.addColorStop(0, '#fef3c7');
-      bgGrad.addColorStop(0.55, '#fdba74');
-      bgGrad.addColorStop(1, '#d97706');
-    }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(-30, -30, w + 60, h + 60);
+    var hScale = variant === 'curly' ? 0.82 : (variant === 'bun' ? 0.96 : 1.06);
 
-    ctx.strokeStyle = '#090d16';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    // Legs
+    var legGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.65, 14);
+    var legL = new THREE.Mesh(legGeo, skinMat);
+    legL.position.set(-0.15, 0.32, 0);
+    var legR = new THREE.Mesh(legGeo, skinMat);
+    legR.position.set(0.15, 0.32, 0);
+    group.add(legL, legR);
 
-    // 2. Moon / Red Moon / Prehistoric Sun
-    var moonX = w * 0.74, moonY = h * 0.20;
-    ctx.fillStyle = sc.isRedMoon ? 'rgba(239, 68, 68, 0.24)' : (sc.isNight ? 'rgba(226, 232, 240, 0.14)' : 'rgba(254, 243, 199, 0.35)');
-    ctx.beginPath();
-    ctx.arc(moonX, moonY, w * 0.21, 0, Math.PI * 2);
-    ctx.fill();
+    // Fur Tunic Body
+    var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.72, 16), furMat);
+    torso.position.y = 0.92;
+    torso.castShadow = true;
+    group.add(torso);
 
-    ctx.fillStyle = sc.isRedMoon ? '#dc2626' : (sc.isNight ? '#e2e8f0' : '#fef08a');
-    ctx.beginPath();
-    ctx.arc(moonX, moonY, w * 0.14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
+    // Rope Belt
+    var belt = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.025, 10, 24), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    belt.rotation.x = Math.PI / 2;
+    belt.position.y = 0.82;
+    group.add(belt);
 
-    // 3. Prehistoric Rocky Mountains & Volcanoes
-    ctx.fillStyle = sc.isNight ? '#1c1917' : '#78350f';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(-20, h * 0.62);
-    ctx.lineTo(w * 0.22, h * 0.34);
-    ctx.lineTo(w * 0.48, h * 0.52);
-    ctx.lineTo(w * 0.76, h * 0.32);
-    ctx.lineTo(w + 20, h * 0.62);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // Arms
+    var armGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.58, 12);
+    var armL = new THREE.Mesh(armGeo, skinMat);
+    armL.position.set(-0.32, 0.98, 0.12);
+    armL.rotation.set(-0.45, 0, 0.25);
+    var armR = new THREE.Mesh(armGeo, skinMat);
+    armR.position.set(0.32, 0.98, 0.12);
+    armR.rotation.set(-0.45, 0, -0.25);
+    group.add(armL, armR);
 
-    if (sc.hasVolcano) {
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.72, h * 0.35);
-      ctx.lineTo(w * 0.76, h * 0.32);
-      ctx.lineTo(w * 0.80, h * 0.35);
-      ctx.closePath();
-      ctx.fill();
-    }
+    // Expressive Pixar-Style Head
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 24), skinMat);
+    head.scale.set(0.95, 1.12, 0.98);
+    head.position.y = 1.52;
+    head.castShadow = true;
+    group.add(head);
 
-    // 4. Prehistoric Jungle Trees
-    [w * 0.10, w * 0.90].forEach(function(tx) {
-      ctx.fillStyle = '#451a03';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(tx - 12, h * 0.62);
-      ctx.lineTo(tx - 6, h * 0.28);
-      ctx.lineTo(tx + 6, h * 0.28);
-      ctx.lineTo(tx + 12, h * 0.62);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+    // Big Expressive Cartoon Nose (Signature Pixar/Croods feature!)
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), new THREE.MeshStandardMaterial({ color: 0xc87d55, roughness: 0.5 }));
+    nose.scale.set(1.1, 0.95, 1.25);
+    nose.position.set(0, 1.50, 0.25);
+    group.add(nose);
 
-      ctx.fillStyle = sc.isNight ? '#052e16' : '#15803d';
-      ctx.beginPath();
-      ctx.arc(tx, h * 0.24, 36, 0, Math.PI * 2);
-      ctx.arc(tx - 22, h * 0.30, 26, 0, Math.PI * 2);
-      ctx.arc(tx + 22, h * 0.30, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+    // Big Expressive Eyes
+    var eyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    var pupilMat = new THREE.MeshBasicMaterial({ color: 0x1c1917 });
+    [-0.085, 0.085].forEach(function(ex) {
+      var ew = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 14), eyeWhite);
+      ew.position.set(ex, 1.58, 0.21);
+      var ep = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), pupilMat);
+      ep.position.set(ex, 1.58, 0.255);
+      group.add(ew, ep);
     });
 
-    // 5. Jungle Floor & Prehistoric River
-    ctx.fillStyle = sc.isNight ? '#141914' : '#3f6212';
-    ctx.lineWidth = 4;
-    ctx.fillRect(-30, h * 0.62, w + 60, h * 0.42);
-    ctx.strokeRect(-30, h * 0.62, w + 60, h * 0.42);
+    // Hair & Facial Hair per Character Variant
+    if (variant === 'tall') {
+      // Shaggy Hair + Thick Handlebar Mustache
+      var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+      hairCap.position.set(0, 1.56, -0.02);
+      group.add(hairCap);
 
-    if (sc.hasRiver) {
-      ctx.fillStyle = sc.isNight ? '#1e3a8a' : '#0284c7';
-      ctx.beginPath();
-      ctx.moveTo(-20, h * 0.74);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.68, w + 20, h * 0.76);
-      ctx.lineTo(w + 20, h * 0.88);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.80, -20, h * 0.86);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 6. Stone Age Rock Cave (दगडी गुहा)
-    if (sc.hasCave) {
-      var caveX = w * 0.74, caveY = h * 0.62;
-      ctx.lineWidth = 4;
-      ctx.fillStyle = sc.isNight ? '#292524' : '#57534e';
-      ctx.beginPath();
-      ctx.moveTo(caveX - 88, caveY);
-      ctx.quadraticCurveTo(caveX - 75, caveY - 125, caveX, caveY - 130);
-      ctx.quadraticCurveTo(caveX + 85, caveY - 120, caveX + 95, caveY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.arc(caveX, caveY, 48, Math.PI, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 7. Ultra-Detailed Caveman / Cavewoman Character
-    function drawCaveman(cx, cy, role, walkPhase, isTalking, weapon, emo) {
-      ctx.save();
-      var baseScale = (w > h ? 1.24 : 1.08);
-      var scRole = (role === 'kid' ? 0.76 : 1.0) * baseScale;
-      ctx.translate(cx, cy + 85);
-      ctx.scale(scRole, scRole);
-      ctx.translate(-cx, -(cy + 85));
-
-      ctx.lineWidth = 3.5;
-      var skinCol = role === 'woman' ? '#e0a370' : '#c67d47';
-      var legSwing = Math.sin(walkPhase) * 6;
-
-      // Neck
-      ctx.fillStyle = skinCol;
-      ctx.fillRect(cx - 8, cy - 42, 16, 15);
-      ctx.strokeRect(cx - 8, cy - 42, 16, 15);
-
-      // Muscular Tapered Legs
-      ctx.fillStyle = skinCol;
-      ctx.beginPath();
-      ctx.moveTo(cx - 20, cy + 32 + legSwing);
-      ctx.lineTo(cx - 6, cy + 32 + legSwing);
-      ctx.lineTo(cx - 9, cy + 84 + legSwing);
-      ctx.lineTo(cx - 18, cy + 84 + legSwing);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(cx + 6, cy + 32 - legSwing);
-      ctx.lineTo(cx + 20, cy + 32 - legSwing);
-      ctx.lineTo(cx + 18, cy + 84 - legSwing);
-      ctx.lineTo(cx + 9, cy + 84 - legSwing);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Leather Sandals
-      ctx.fillStyle = '#451a03';
-      ctx.beginPath();
-      ctx.ellipse(cx - 13, cy + 86 + legSwing, 11, 5, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 13, cy + 86 - legSwing, 11, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Leopard Pelt Tunic
-      ctx.fillStyle = '#ea580c';
-      ctx.beginPath();
-      ctx.moveTo(cx - 28, cy - 30);
-      ctx.quadraticCurveTo(cx, cy - 34, cx + 26, cy - 24);
-      ctx.lineTo(cx + 30, cy + 38);
-      ctx.lineTo(cx + 15, cy + 31);
-      ctx.lineTo(cx, cy + 40);
-      ctx.lineTo(cx - 15, cy + 31);
-      ctx.lineTo(cx - 30, cy + 38);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#451a03';
-      [[-12, -8], [9, 2], [-13, 16], [11, 20], [0, 9]].forEach(function(sp) {
-        ctx.beginPath();
-        ctx.arc(cx + sp[0], cy + sp[1], 3.3, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Tribal Bone Necklace
-      ctx.strokeStyle = '#fef9c3';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 28, 13, 0.2, Math.PI - 0.2);
-      ctx.stroke();
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 3.5;
-
-      // Muscular Bent Arms + Hands
-      var armSwing = Math.cos(walkPhase) * 6;
-      ctx.strokeStyle = skinCol;
-      ctx.lineWidth = 11;
-      ctx.beginPath();
-      ctx.moveTo(cx - 27, cy - 22);
-      ctx.quadraticCurveTo(cx - 42, cy + 2, cx - 33, cy + 22 + armSwing);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx + 27, cy - 22);
-      ctx.quadraticCurveTo(cx + 42, cy + 2, cx + 33, cy + 22 - armSwing);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 3;
-      ctx.fillStyle = skinCol;
-      ctx.beginPath();
-      ctx.arc(cx - 33, cy + 24 + armSwing, 7, 0, Math.PI * 2);
-      ctx.arc(cx + 33, cy + 24 - armSwing, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Weapons & Props: Stone Spear / Torch / Coconut Bowl / Fresh Fruit
-      if (weapon === 'spear') {
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.moveTo(cx + 33, cy + 76);
-        ctx.lineTo(cx + 33, cy - 84);
-        ctx.stroke();
-        ctx.strokeStyle = '#090d16';
-        ctx.lineWidth = 3;
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath();
-        ctx.moveTo(cx + 25, cy - 84);
-        ctx.lineTo(cx + 33, cy - 108);
-        ctx.lineTo(cx + 41, cy - 84);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else if (weapon === 'torch') {
-        var txFlame = cx + 38, tyFlame = cy - 34 - Math.sin(p * 26) * 3;
-        var fGlow = ctx.createRadialGradient(txFlame, tyFlame, 4, txFlame, tyFlame, 55);
-        fGlow.addColorStop(0, 'rgba(251, 146, 60, 0.45)');
-        fGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
-        ctx.fillStyle = fGlow;
-        ctx.beginPath();
-        ctx.arc(txFlame, tyFlame, 55, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(cx + 33, cy + 28);
-        ctx.lineTo(txFlame, cy - 26);
-        ctx.stroke();
-        ctx.strokeStyle = '#090d16';
-        ctx.lineWidth = 3;
-
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.arc(txFlame, tyFlame, 11, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(txFlame, tyFlame, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (weapon === 'bowl' || weapon === 'fruit') {
-        ctx.fillStyle = weapon === 'bowl' ? '#78350f' : '#ef4444';
-        ctx.beginPath();
-        if (weapon === 'bowl') {
-          ctx.arc(cx + 33, cy + 20 - armSwing, 12, 0, Math.PI);
-        } else {
-          ctx.arc(cx + 33, cy + 18 - armSwing, 9, 0, Math.PI * 2);
-        }
-        ctx.fill();
-        ctx.stroke();
+      var stache = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 10, 18, Math.PI), hairMat);
+      stache.position.set(0, 1.40, 0.24);
+      group.add(stache);
+    } else if (variant === 'curly') {
+      // Curly Afro Hair Puff + Big Happy Smile
+      for (var c = 0; c < 14; c++) {
+        var ang = (c / 14) * Math.PI * 2;
+        var curl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), hairMat);
+        curl.position.set(Math.cos(ang) * 0.21, 1.66 + (c % 2) * 0.06, Math.sin(ang) * 0.21);
+        group.add(curl);
       }
-
-      // Ears & Natural Oval Head
-      ctx.fillStyle = skinCol;
-      ctx.beginPath();
-      ctx.arc(cx - 23, cy - 61, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx + 23, cy - 61, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 63, 23, 28, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Spiky Wild Prehistoric Hair
-      ctx.fillStyle = role === 'elder' ? '#e2e8f0' : '#090d16';
-      ctx.beginPath();
-      ctx.moveTo(cx - 24, cy - 68);
-      ctx.lineTo(cx - 28, cy - 86);
-      ctx.lineTo(cx - 14, cy - 82);
-      ctx.lineTo(cx - 6, cy - 96);
-      ctx.lineTo(cx + 6, cy - 84);
-      ctx.lineTo(cx + 18, cy - 94);
-      ctx.lineTo(cx + 26, cy - 72);
-      ctx.quadraticCurveTo(cx, cy - 78, cx - 24, cy - 68);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Leather Forehead Band
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(cx - 23, cy - 76, 46, 5);
-      ctx.strokeRect(cx - 23, cy - 76, 46, 5);
-
-      // Rugged Beard
-      if (role !== 'woman' && role !== 'kid') {
-        ctx.fillStyle = role === 'elder' ? '#e2e8f0' : '#1c1917';
-        ctx.beginPath();
-        ctx.moveTo(cx - 20, cy - 56);
-        ctx.quadraticCurveTo(cx, cy - 30, cx + 20, cy - 56);
-        ctx.quadraticCurveTo(cx, cy - 48, cx - 20, cy - 56);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Eyebrows & Almond Eyes
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(cx - 15, cy - 68);
-      ctx.lineTo(cx - 4, cy - 66);
-      ctx.moveTo(cx + 15, cy - 68);
-      ctx.lineTo(cx + 4, cy - 66);
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(cx - 9, cy - 62, 5, 3.8, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 9, cy - 62, 5, 3.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.arc(cx - 9, cy - 62, 2.3, 0, Math.PI * 2);
-      ctx.arc(cx + 9, cy - 62, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Nose & Talking Mouth
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 61);
-      ctx.lineTo(cx - 2.5, cy - 53);
-      ctx.lineTo(cx + 2, cy - 52);
-      ctx.stroke();
-
-      var mOpen = isTalking ? Math.abs(Math.sin(p * 38)) * 3.8 : 1;
-      ctx.fillStyle = '#991b1b';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 45, emo === 'happy' ? 7.5 : 5.5, 1.8 + mOpen, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    // 8. Render Tribe / Cavemen
-    var wpn = sc.hasDrink ? 'bowl' : (sc.hasFruits ? 'fruit' : (sc.isNight || sc.hasFire ? 'torch' : 'spear'));
-    if (sc.hasTribe) {
-      drawCaveman(w * 0.24, h * 0.56 + Math.sin(p * 14) * 2, 'man', p * 12, true, wpn, sc.emotion);
-      drawCaveman(w * 0.46, h * 0.57 + Math.cos(p * 14) * 2, 'woman', p * 10, false, sc.hasFruits ? 'fruit' : null, sc.emotion);
-      drawCaveman(w * 0.66, h * 0.58 + Math.sin(p * 14) * 2, 'kid', p * 14, false, null, sc.emotion);
+      var topCurl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), hairMat);
+      topCurl.position.set(0, 1.72, -0.02);
+      group.add(topCurl);
     } else {
-      var hx = (sc.hasDino || sc.hasMammoth || sc.hasTiger || sc.hasShadow || sc.hasPit || sc.hasFruits) ? w * 0.30 : w * 0.42;
-      drawCaveman(hx, h * 0.56 + Math.sin(p * 16) * 3, sc.hasElder ? 'elder' : 'man', p * 18, true, wpn, sc.emotion);
-      if (sc.hasWoman || sc.hasKid) {
-        drawCaveman(w * 0.58, h * 0.57, sc.hasKid ? 'kid' : 'woman', p * 16, false, null, sc.emotion);
-      }
+      // Top Bun Hair + Heavy Eyebrow
+      var baseHair = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 18, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+      baseHair.position.set(0, 1.56, -0.02);
+      var bun = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), hairMat);
+      bun.position.set(0, 1.84, -0.04);
+      group.add(baseHair, bun);
     }
 
-    // 8B. Floating Shadow Spirit with Glowing Red Eyes
-    if (sc.hasShadow) {
-      var sx = w * 0.64 - p * 35;
-      var sy = h * 0.46 + Math.sin(p * 16) * 10;
-      ctx.save();
-      ctx.globalAlpha = 0.88;
-      var sGrad = ctx.createRadialGradient(sx, sy, 10, sx, sy, 75);
-      sGrad.addColorStop(0, 'rgba(9, 13, 22, 0.92)');
-      sGrad.addColorStop(1, 'rgba(9, 13, 22, 0)');
-      ctx.fillStyle = sGrad;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 75, 0, Math.PI * 2);
-      ctx.fill();
+    // Animated Mouth
+    var mouth = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({ color: variant === 'curly' ? 0xffffff : 0x7f1d1d }));
+    mouth.scale.set(1.3, 0.65, 0.6);
+    mouth.position.set(0, 1.37, 0.23);
+    group.add(mouth);
 
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.arc(sx, sy - 38, 22, 0, Math.PI * 2);
-      ctx.moveTo(sx - 24, sy - 20);
-      ctx.quadraticCurveTo(sx - 38, sy + 30, sx - 20, sy + 72);
-      ctx.lineTo(sx, sy + 58);
-      ctx.lineTo(sx + 20, sy + 72);
-      ctx.quadraticCurveTo(sx + 38, sy + 30, sx + 24, sy - 20);
-      ctx.closePath();
-      ctx.fill();
+    group.scale.set(hScale, hScale, hScale);
+    group.userData = { armL: armL, armR: armR, head: head, mouth: mouth };
+    return group;
+  }
 
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.ellipse(sx - 8, sy - 40, 4.5, 2.8, 0.2, 0, Math.PI * 2);
-      ctx.ellipse(sx + 8, sy - 40, 4.5, 2.8, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+  // 3. Stone Altar Table + Steaming Potatoes/Food + Rising Steam Particles
+  function buildStoneFoodTable(THREE) {
+    var tbl = new THREE.Group();
+    var stoneMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
+
+    var base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.24, 14), stoneMat);
+    base1.position.y = 0.12;
+    var base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.22, 14), stoneMat);
+    base2.position.y = 0.34;
+    var topSlab = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.58, 0.16, 18), new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.85 }));
+    topSlab.position.y = 0.52;
+    tbl.add(base1, base2, topSlab);
+
+    // Pile of Golden Baked Potatoes / Fruits
+    var potMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65 });
+    var positions = [
+      [0, 0.66, 0], [-0.18, 0.64, 0.12], [0.18, 0.64, 0.10],
+      [-0.12, 0.64, -0.15], [0.14, 0.64, -0.14], [0, 0.76, 0.02],
+      [-0.24, 0.63, -0.02], [0.24, 0.63, 0.02]
+    ];
+    positions.forEach(function(pos) {
+      var pot = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 14), potMat);
+      pot.scale.set(1.25, 0.88, 1.0);
+      pot.position.set(pos[0], pos[1], pos[2]);
+      tbl.add(pot);
+    });
+
+    // Rising Steam Spheres
+    var steams = [];
+    var steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+    for (var s = 0; s < 8; s++) {
+      var st = new THREE.Mesh(new THREE.SphereGeometry(0.07 + (s % 3) * 0.02, 10, 10), steamMat);
+      st.position.set((s % 3 - 1) * 0.14, 0.85 + s * 0.12, (s % 2 - 0.5) * 0.1);
+      tbl.add(st);
+      steams.push(st);
     }
+    tbl.userData = { steams: steams };
+    return tbl;
+  }
 
-    // 9. Giant T-Rex Dinosaur
-    if (sc.hasDino) {
-      var dx = w * 0.68, dy = h * 0.52 + Math.sin(p * 14) * 5;
-      ctx.lineWidth = 4;
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath();
-      ctx.moveTo(dx + 24, dy + 10);
-      ctx.quadraticCurveTo(dx + 75, dy + 2, dx + 95, dy - 18 + Math.sin(p * 16) * 8);
-      ctx.lineTo(dx + 28, dy + 28);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+  // 4. 3D Prehistoric Dinosaur (T-Rex)
+  function build3DDino(THREE) {
+    var dino = new THREE.Group();
+    var dinoMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
+    var body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 18), dinoMat);
+    body.scale.set(0.85, 1.0, 1.45);
+    body.position.set(0, 1.05, 0);
 
-      var dLeg = Math.sin(p * 18) * 6;
-      ctx.fillRect(dx - 12, dy + 24 + dLeg, 16, 44);
-      ctx.strokeRect(dx - 12, dy + 24 + dLeg, 16, 44);
-      ctx.fillRect(dx + 12, dy + 24 - dLeg, 16, 44);
-      ctx.strokeRect(dx + 12, dy + 24 - dLeg, 16, 44);
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.65), dinoMat);
+    head.position.set(0, 1.62, 0.58);
 
-      ctx.beginPath();
-      ctx.ellipse(dx + 6, dy + 8, 34, 26, -0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+    var jaw = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.56), dinoMat);
+    jaw.position.set(0, 1.38, 0.54);
 
-      ctx.fillRect(dx - 44, dy - 46, 48, 24);
-      ctx.strokeRect(dx - 44, dy - 46, 48, 24);
-      ctx.fillRect(dx - 40, dy - 18 + Math.abs(Math.sin(p * 20)) * 6, 40, 11);
-      ctx.strokeRect(dx - 40, dy - 18 + Math.abs(Math.sin(p * 20)) * 6, 40, 11);
+    var tail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.35, 12), dinoMat);
+    tail.rotation.x = -Math.PI / 2.2;
+    tail.position.set(0, 1.0, -0.95);
 
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(dx - 14, dy - 36, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    var legL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.75, 12), dinoMat);
+    legL.position.set(-0.26, 0.38, 0);
+    var legR = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.75, 12), dinoMat);
+    legR.position.set(0.26, 0.38, 0);
 
-    // 10. Prehistoric Woolly Mammoth
-    if (sc.hasMammoth) {
-      var mx = w * 0.70, my = h * 0.56;
-      ctx.lineWidth = 4;
-      ctx.fillStyle = '#57534e';
-      ctx.fillRect(mx - 28, my + 16, 14, 38);
-      ctx.strokeRect(mx - 28, my + 16, 14, 38);
-      ctx.fillRect(mx + 14, my + 16, 14, 38);
-      ctx.strokeRect(mx + 14, my + 16, 14, 38);
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 42, 30, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = '#57534e';
-      ctx.lineWidth = 12;
-      ctx.beginPath();
-      ctx.moveTo(mx - 36, my - 4);
-      ctx.quadraticCurveTo(mx - 58, my + 18, mx - 46, my + 38);
-      ctx.stroke();
-      ctx.strokeStyle = '#fef9c3';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(mx - 32, my + 8);
-      ctx.quadraticCurveTo(mx - 62, my + 16, mx - 58, my - 8);
-      ctx.stroke();
-      ctx.strokeStyle = '#090d16';
-    }
-
-    // 11. Prehistoric Saber-Tooth Tiger
-    if (sc.hasTiger && !sc.hasDino) {
-      var txPos = w * 0.72 + Math.sin(p * 12) * 12, tyPos = h * 0.64;
-      ctx.lineWidth = 3.5;
-      ctx.fillStyle = '#ea580c';
-      ctx.fillRect(txPos - 24, tyPos - 14, 52, 24);
-      ctx.strokeRect(txPos - 24, tyPos - 14, 52, 24);
-      ctx.beginPath();
-      ctx.arc(txPos - 26, tyPos - 14, 15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(txPos - 34, tyPos - 6);
-      ctx.lineTo(txPos - 32, tyPos + 5);
-      ctx.lineTo(txPos - 29, tyPos - 6);
-      ctx.fill();
-    }
-
-    // 11B. Stone Pit & Fermenting Colorful Fruits (खड्डा, फळे, द्राक्षे आणि किण्वन बुडबुडे)
-    if (sc.hasPit || sc.hasFruits) {
-      var px = w * 0.68, py = h * 0.72;
-      ctx.lineWidth = 3.5;
-      ctx.fillStyle = '#292524';
-      ctx.beginPath();
-      ctx.ellipse(px, py, 56, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      var fruitCols = ['#ef4444', '#f59e0b', '#84cc16', '#a855f7', '#eab308'];
-      for (var fi = 0; fi < 7; fi++) {
-        ctx.fillStyle = fruitCols[fi % fruitCols.length];
-        var fxItem = px - 30 + fi * 10;
-        var fyItem = py - 4 + (fi % 2) * 6;
-        ctx.beginPath();
-        ctx.arc(fxItem, fyItem, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      if (sc.hasDrink) {
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.8)';
-        for (var b = 0; b < 5; b++) {
-          var byBub = py - 14 - ((p * 70 + b * 14) % 45);
-          ctx.beginPath();
-          ctx.arc(px - 20 + b * 10, byBub, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-
-    // 11C. Prehistoric Sun & Rain Streaks (ऊन आणि पाऊस)
-    if (sc.hasSun) {
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(w * 0.22, h * 0.18, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    if (sc.hasRain) {
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.75)';
-      ctx.lineWidth = 2.5;
-      for (var rn = 0; rn < 28; rn++) {
-        var rx = ((rn * 39 + p * 120) % (w + 40)) - 20;
-        var ry = ((rn * 57 + p * 650) % h);
-        ctx.beginPath();
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx - 6, ry + 18);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = '#090d16';
-    }
-
-    // 12. Crackling Campfire
-    if (sc.hasFire) {
-      var fx = sc.hasCave ? w * 0.56 : w * 0.84;
-      var fy = h * 0.72;
-      ctx.lineWidth = 3.5;
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(fx - 22, fy - 4, 44, 8);
-      ctx.strokeRect(fx - 22, fy - 4, 44, 8);
-
-      ctx.fillStyle = '#f97316';
-      ctx.beginPath();
-      ctx.moveTo(fx - 18, fy - 4);
-      ctx.quadraticCurveTo(fx, fy - 48 - Math.sin(p * 26) * 9, fx + 18, fy - 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.moveTo(fx - 9, fy - 4);
-      ctx.quadraticCurveTo(fx, fy - 30 - Math.cos(p * 26) * 7, fx + 9, fy - 4);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.restore();
+    dino.add(body, head, jaw, tail, legL, legR);
+    dino.userData = { jaw: jaw, legL: legL, legR: legR };
+    return dino;
   }
 
   function buildTimeline(rawLines, secPerScene, targetSec) {
@@ -893,12 +451,13 @@ const ENGINE_JS = `
     }
     genBtn.disabled = false;
     stopBtn.style.display = 'none';
-    setStatus('⏹️ थांबवले! आता नवीन Stone Age व्हिडिओ बनवू शकता.');
+    setStatus('⏹️ थांबवले!');
   };
 
   genBtn.onclick = async function() {
     var story = document.getElementById('storyInput').value.trim();
     if (!story) { setStatus('⚠️ कृपया आधी स्टोरी पेस्ट करा!'); return; }
+    if (typeof THREE === 'undefined') { setStatus('⚠️ 3D Engine लोड होत आहे, ५ सेकंदांनी पुन्हा दाबा!'); return; }
 
     cancelRender = false;
     genBtn.disabled = true;
@@ -915,14 +474,22 @@ const ENGINE_JS = `
       var targetSec = isNaN(rawTarget) ? 64 : rawTarget;
       var sarvamKey = document.getElementById('sarvamKey').value.trim();
 
-      var subCanvas = document.getElementById('subCanvas');
-      var subCtx = subCanvas.getContext('2d');
-      if (ratio === '9:16') { subCanvas.width = 480; subCanvas.height = 854; }
-      else { subCanvas.width = 854; subCanvas.height = 480; }
+      var outCanvas = document.getElementById('outCanvas');
+      var outCtx = outCanvas.getContext('2d');
+      var glCanvas = document.getElementById('glCanvas');
+      if (ratio === '9:16') {
+        outCanvas.width = 480; outCanvas.height = 854;
+        glCanvas.width = 480; glCanvas.height = 854;
+      } else {
+        outCanvas.width = 854; outCanvas.height = 480;
+        glCanvas.width = 854; glCanvas.height = 480;
+      }
+
+      var renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(glCanvas.width, glCanvas.height);
 
       var raw = story.split(/[.!?।\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
       var baseLines = raw.length ? raw : [story];
-      var storyIsNight = /(night|dark|midnight|moon|amavasya|red moon|रात्र|रात्री|अंधार|काळोख|अमावस्या|अमावस्येच्या|लाल चंद्र|रात)/i.test(story);
       var timeline = buildTimeline(baseLines, secPerScene, targetSec);
       var totalSeconds = timeline.length * secPerScene;
 
@@ -931,14 +498,14 @@ const ENGINE_JS = `
       for (var k = 0; k < timeline.length; k++) {
         var d = document.createElement('div');
         d.className = 'scene-item';
-        d.innerText = '🦖 सीन ' + (k + 1) + ' (' + secPerScene + 's): ' + timeline[k].text;
+        d.innerText = '🎬 3D सीन ' + (k + 1) + ' (' + secPerScene + 's): ' + timeline[k].text;
         scenesBox.appendChild(d);
       }
 
       var audioEngine = createTribalMusicEngine();
       var chunks = [];
       try {
-        var vStream = subCanvas.captureStream(24);
+        var vStream = outCanvas.captureStream(24);
         if (audioEngine && audioEngine.dest) {
           audioEngine.dest.stream.getAudioTracks().forEach(function(tr) { vStream.addTrack(tr); });
         }
@@ -947,7 +514,7 @@ const ENGINE_JS = `
         recorder.onstop = function() {
           if (!cancelRender && chunks.length > 0) {
             finalBlob = new Blob(chunks, { type: 'video/webm' });
-            setStatus('✅ ' + totalSeconds + ' सेकंदांचा अश्मयुग व्हिडिओ रेडी! खालील हिरवे बटण दाबा.');
+            setStatus('✅ ' + totalSeconds + ' सेकंदांचा 3D Pixar-Style व्हिडिओ रेडी!');
           }
         };
         recorder.start(500);
@@ -959,9 +526,78 @@ const ENGINE_JS = `
         var item = timeline[s];
         var lineText = item.text;
         var sc = analyzeStoneAgeLine(lineText);
-        if (storyIsNight) sc.isNight = true;
 
-        setStatus('🦖 सीन ' + (s + 1) + '/' + timeline.length + ' (' + ((s + 1) * secPerScene) + 's/' + totalSeconds + 's)...');
+        // Build Rich 3D Prehistoric Jungle Scene
+        var scene3D = new THREE.Scene();
+        var skyCol = sc.isNight ? 0x0b132b : 0x2d4c3e;
+        scene3D.background = new THREE.Color(skyCol);
+        scene3D.fog = new THREE.FogExp2(skyCol, 0.055);
+
+        var camera = new THREE.PerspectiveCamera(42, glCanvas.width / glCanvas.height, 0.1, 60);
+
+        // Warm Cinematic Pixar 3-Point Lighting
+        var hemi = new THREE.HemisphereLight(0xfffbeb, 0x3f2e21, 0.95);
+        var keyLight = new THREE.DirectionalLight(0xffedd5, 1.25);
+        keyLight.position.set(3, 6, 5);
+        var rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+        rimLight.position.set(-4, 4, -4);
+        var fireLight = new THREE.PointLight(0xf97316, 1.4, 5);
+        fireLight.position.set(-1.3, 0.8, 0.9);
+        scene3D.add(hemi, keyLight, rimLight, fireLight);
+
+        // Jungle Ground
+        var ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(30, 30),
+          new THREE.MeshStandardMaterial({ color: sc.isNight ? 0x1c251c : 0x4d5d3b, roughness: 0.95 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        scene3D.add(ground);
+
+        // Lush 3D Prehistoric Trees & Bushes in Background
+        for (var t = 0; t < 10; t++) {
+          var treeGrp = new THREE.Group();
+          var trk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.6, 10), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+          trk.position.y = 1.3;
+          var foliage = new THREE.Mesh(
+            new THREE.SphereGeometry(1.15, 14, 14),
+            new THREE.MeshStandardMaterial({ color: t % 3 === 0 ? 0x7c2d12 : 0x2f5233, roughness: 0.85 })
+          );
+          foliage.position.y = 2.8;
+          treeGrp.add(trk, foliage);
+          treeGrp.position.set(-5.5 + t * 1.25, 0, -4.5 - (t % 3) * 1.5);
+          scene3D.add(treeGrp);
+        }
+
+        // The 3 Iconic 3D Cavemen around the Stone Table!
+        var tallCaveman = build3DCaveman(THREE, 'tall');
+        tallCaveman.position.set(-0.78, 0, 0.1);
+        tallCaveman.rotation.y = 0.45;
+
+        var curlyCaveman = build3DCaveman(THREE, 'curly');
+        curlyCaveman.position.set(0.05, 0, -0.35);
+
+        var bunCaveman = build3DCaveman(THREE, 'bun');
+        bunCaveman.position.set(0.78, 0, 0.12);
+        bunCaveman.rotation.y = -0.45;
+
+        scene3D.add(tallCaveman, curlyCaveman, bunCaveman);
+
+        var foodTable = null;
+        if (sc.hasFood && !sc.hasDino) {
+          foodTable = buildStoneFoodTable(THREE);
+          foodTable.position.set(0.05, 0, 0.55);
+          scene3D.add(foodTable);
+        }
+
+        var dinoObj = null;
+        if (sc.hasDino) {
+          dinoObj = build3DDino(THREE);
+          dinoObj.position.set(1.35, 0, -0.6);
+          dinoObj.rotation.y = -0.6;
+          scene3D.add(dinoObj);
+        }
+
+        setStatus('🎬 3D सीन ' + (s + 1) + '/' + timeline.length + ' (' + ((s + 1) * secPerScene) + 's/' + totalSeconds + 's)...');
         speakClearVoice(lineText, voiceLang, voiceGender);
         if (audioEngine) {
           await audioEngine.playSceneMusicAndVoice(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.mood);
@@ -972,21 +608,52 @@ const ENGINE_JS = `
           if (cancelRender) break;
           var p = f / totalFrames;
 
-          drawStoneAgeScene(subCtx, subCanvas.width, subCanvas.height, sc, p, item.shot);
+          // Smooth Pixar Cinema Camera Motion
+          if (item.shot === 0) {
+            camera.position.set(Math.sin(p * Math.PI) * 0.45, 1.38, 3.65 - p * 0.45);
+            camera.lookAt(0, 1.05, 0.1);
+          } else if (item.shot === 1) {
+            camera.position.set(-0.85 + p * 1.7, 1.45, 3.45);
+            camera.lookAt(0, 1.05, 0.1);
+          } else {
+            camera.position.set(0.65 - p * 1.3, 1.32, 3.25);
+            camera.lookAt(0, 1.12, 0.1);
+          }
 
-          var grad = subCtx.createLinearGradient(0, subCanvas.height * 0.68, 0, subCanvas.height);
+          // Expressive Character Talking, Nodding & Steam Animation
+          tallCaveman.userData.mouth.scale.y = 0.55 + Math.abs(Math.sin(f * 0.42)) * 1.4;
+          tallCaveman.userData.head.rotation.z = Math.sin(f * 0.12) * 0.08;
+          curlyCaveman.position.y = Math.abs(Math.sin(f * 0.22)) * 0.04;
+          bunCaveman.userData.head.rotation.y = -0.2 + Math.sin(f * 0.1) * 0.15;
+
+          if (foodTable) {
+            foodTable.userData.steams.forEach(function(st, idx) {
+              st.position.y = 0.82 + ((f * 0.025 + idx * 0.15) % 0.85);
+            });
+          }
+
+          if (dinoObj) {
+            dinoObj.position.x = 1.35 - p * 0.55;
+            dinoObj.userData.jaw.rotation.x = Math.abs(Math.sin(f * 0.35)) * 0.35;
+          }
+
+          renderer.render(scene3D, camera);
+          outCtx.drawImage(glCanvas, 0, 0, outCanvas.width, outCanvas.height);
+
+          // Cinematic Subtitles
+          var grad = outCtx.createLinearGradient(0, outCanvas.height * 0.68, 0, outCanvas.height);
           grad.addColorStop(0, 'rgba(0,0,0,0)');
           grad.addColorStop(1, 'rgba(0,0,0,0.92)');
-          subCtx.fillStyle = grad;
-          subCtx.fillRect(0, subCanvas.height * 0.68, subCanvas.width, subCanvas.height * 0.32);
+          outCtx.fillStyle = grad;
+          outCtx.fillRect(0, outCanvas.height * 0.68, outCanvas.width, outCanvas.height * 0.32);
 
           var fs = ratio === '9:16' ? 24 : 22;
-          subCtx.font = 'bold ' + fs + 'px sans-serif';
-          subCtx.textAlign = 'center';
-          subCtx.lineWidth = 5;
-          subCtx.strokeStyle = '#000000';
-          subCtx.fillStyle = '#fde047';
-          wrapLines(subCtx, lineText, subCanvas.width / 2, subCanvas.height * 0.83, subCanvas.width * 0.86, fs + 9);
+          outCtx.font = 'bold ' + fs + 'px sans-serif';
+          outCtx.textAlign = 'center';
+          outCtx.lineWidth = 5;
+          outCtx.strokeStyle = '#000000';
+          outCtx.fillStyle = '#fde047';
+          wrapLines(outCtx, lineText, outCanvas.width / 2, outCanvas.height * 0.83, outCanvas.width * 0.86, fs + 9);
 
           await new Promise(function(res) { setTimeout(res, 40); });
         }
@@ -1054,7 +721,7 @@ export default function App() {
           rate: 0.92,
         });
       } else if (data.type === 'SAVE_VIDEO' && data.base64) {
-        const fileUri = FileSystem.documentDirectory + 'YASH_StoneAge_Story_' + Date.now() + '.webm';
+        const fileUri = FileSystem.documentDirectory + 'YASH_3D_StoneAge_' + Date.now() + '.webm';
         await FileSystem.writeAsStringAsync(fileUri, data.base64, {
           encoding: FileSystem.EncodingType.Base64,
         });
@@ -1063,7 +730,7 @@ export default function App() {
           const perm = await MediaLibrary.requestPermissionsAsync();
           if (perm.status === 'granted') {
             await MediaLibrary.saveToLibraryAsync(fileUri);
-            Alert.alert('✅ सेव्ह झाले!', 'तुमचा अश्मयुग व्हिडिओ फोनच्या Gallery / Movies फोल्डरमध्ये सेव्ह झाला आहे!');
+            Alert.alert('✅ सेव्ह झाले!', 'तुमचा 3D अश्मयुग व्हिडिओ फोनच्या Gallery / Movies फोल्डरमध्ये सेव्ह झाला आहे!');
           }
         } catch (err) {}
 
