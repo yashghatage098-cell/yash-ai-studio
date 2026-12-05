@@ -114,34 +114,52 @@ const HTML_PAGE = `<!DOCTYPE html>
   }
 
   function analyzeStoneAgeLine(text) {
-    var t = " " + text.toLowerCase() + " ";
-    var hasFood = /(food|potato|potatoes|cook|cooked|fire|eat|fruit|fruits|feast|discover|बटाटे|अन्न|फळे|शिजव|आग|खाऊ|रस|चव|शोध)/.test(t);
-    var hasCave = /(cave|shelter|rock|guha|गुहा|गुहेत|कंदरा)/.test(t);
-    var hasDino = /(dino|dinosaur|trex|monster|beast|डायनासोर|डायनोसॉर|राक्षस)/.test(t);
-    var hasTiger = /(tiger|lion|wolf|hunt|animal|वाघ|सिंह|लांडगा|शिकार|प्राणी)/.test(t);
-    var isNight = /(night|dark|midnight|moon|amavasya|रात्र|रात्री|अंधार|काळोख|अमावस्या|चंद्र)/.test(t);
-    var hasRain = /(rain|storm|पाऊस|पावसामुळे|पावसाळ्यात|वादळ)/.test(t);
+    var t = " " + text.toLowerCase().replace(/[.,!?।()]/g, " ") + " ";
+
+    var hasDino = /(dino|dinosaur|trex|monster|beast|डायनासोर|डायनोसॉर|राक्षस|महाकाय)/.test(t);
+    var hasTiger = /(tiger|lion|wolf|animal|animals|वाघ|सिंह|लांडगा|प्राणी|जानवर)/.test(t);
+    var hasHunt = /(hunt|spear|attack|fight|run|chase|शिकार|भाला|हल्ला|धाव|पाठलाग)/.test(t);
+    var hasPitFerment = /(pit|hole|ferment|rain|sun|monsoon|खड्डा|खड्ड्यात|खड्ड्यातील|किण्वन|आंबवून|पाऊस|पावसामुळे|पावसाळ्यात|ऊन)/.test(t);
+    var hasDrinkDance = /(juice|drink|taste|wine|intoxication|dance|happy|celebrate|रस|प्यायला|पिऊन|चव|नशा|नाच|आनंद|आवडला|खुश)/.test(t);
+    var hasFruits = /(fruit|fruits|berry|leaves|grapes|grain|honey|eat|food|potato|फळे|कच्ची फळे|पालेभाज्या|द्राक्षे|मध|धान्य|खाऊन|अन्न|बटाटे)/.test(t);
+    var hasCave = /(cave|shelter|tribe|clan|live|गुहा|गुहेत|टोळी|राहत|वस्ती)/.test(t);
+    var isRedMoon = /(red moon|blood moon|लाल चंद्र|रक्तचंद्र)/.test(t);
+    var isNight = /(night|dark|midnight|moon|amavasya|shadow|ghost|रात्र|रात्री|अंधार|काळोख|अमावस्या|चंद्र|सावली|भूत)/.test(t) || isRedMoon;
+    var hasFire = /(fire|campfire|torch|cook|आग|शेकोटी|मशाल|शिजव)/.test(t) || hasDrinkDance;
+
+    var sceneType = 'tribe_food';
+    if (hasDino) sceneType = 'dino_battle';
+    else if (hasTiger || hasHunt) sceneType = 'hunting';
+    else if (hasPitFerment) sceneType = 'pit_ferment';
+    else if (hasDrinkDance) sceneType = 'feast_drink';
+    else if (hasFruits) sceneType = 'gather_fruits';
+    else if (isNight) sceneType = 'night_mystery';
+    else if (hasCave) sceneType = 'cave_tribe';
 
     return {
-      hasFood: hasFood || (!hasDino && !hasTiger),
-      hasCave: hasCave,
+      sceneType: sceneType,
       hasDino: hasDino,
       hasTiger: hasTiger,
+      hasRain: /(rain|monsoon|storm|पाऊस|पावसामुळे|पावसाळ्यात|वादळ)/.test(t),
+      hasSun: /(sun|heat|hot|ऊन|उन्हामुळे|सूर्य)/.test(t),
       isNight: isNight,
-      hasRain: hasRain,
-      mood: (hasDino || isNight) ? 'horror' : (hasTiger ? 'action' : 'happy')
+      isRedMoon: isRedMoon,
+      hasFire: hasFire,
+      hasShadow: /(shadow|ghost|spirit|red eyes|सावली|भूत|आत्मा|लाल डोळे)/.test(t),
+      mood: (hasDino || isNight) ? 'horror' : ((hasTiger || hasHunt) ? 'action' : 'happy')
     };
   }
 
-  function drawPixar3DCaveman(ctx, cx, cy, variant, f, isTalking) {
+  function drawPixar3DCaveman(ctx, cx, cy, variant, f, isTalking, propType, pose) {
     ctx.save();
-    var sc = variant === 'curly' ? 0.85 : (variant === 'bun' ? 0.96 : 1.08);
+    var sc = variant === 'curly' ? 0.86 : (variant === 'bun' ? 0.96 : 1.08);
     ctx.translate(cx, cy + 75);
     ctx.scale(sc, sc);
     ctx.translate(-cx, -(cy + 75));
 
-    var bob = Math.sin(f * 0.16 + (variant === 'curly' ? 1.5 : 0)) * 4;
-    cy += bob;
+    var speed = (pose === 'run' || pose === 'dance') ? 0.34 : 0.16;
+    var bob = Math.abs(Math.sin(f * speed + (variant === 'curly' ? 1.5 : 0))) * (pose === 'dance' ? 10 : 5);
+    cy -= bob;
 
     var skinGrad = ctx.createRadialGradient(cx - 8, cy - 64, 5, cx, cy - 58, 32);
     skinGrad.addColorStop(0, '#f3c19d');
@@ -153,10 +171,11 @@ const HTML_PAGE = `<!DOCTYPE html>
     furGrad.addColorStop(0, furColor[0]);
     furGrad.addColorStop(1, furColor[1]);
 
-    // Legs
+    // Animated Running / Dancing / Standing Legs
+    var legSwing = (pose === 'run' || pose === 'dance') ? Math.sin(f * 0.35) * 12 : 0;
     ctx.fillStyle = '#c98557';
-    ctx.fillRect(cx - 20, cy + 32, 14, 48);
-    ctx.fillRect(cx + 6, cy + 32, 14, 48);
+    ctx.fillRect(cx - 20, cy + 32 + legSwing * 0.4, 14, 48);
+    ctx.fillRect(cx + 6, cy + 32 - legSwing * 0.4, 14, 48);
 
     // Fur Tunic Body
     ctx.fillStyle = furGrad;
@@ -185,17 +204,64 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.quadraticCurveTo(cx, cy + 16, cx + 28, cy + 12);
     ctx.stroke();
 
-    // Arms
-    var armWave = Math.sin(f * 0.14) * 5;
+    // Arms (Raised if dancing/holding prop!)
+    var armLift = (pose === 'dance' || propType === 'bowl' || propType === 'fruit') ? -24 : Math.sin(f * 0.14) * 5;
     ctx.strokeStyle = '#d49063';
     ctx.lineWidth = 13;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(cx - 28, cy - 18);
-    ctx.quadraticCurveTo(cx - 44, cy + 6, cx - 32, cy + 24 + armWave);
+    ctx.quadraticCurveTo(cx - 44, cy + 4, cx - 32, cy + 20 + armLift * 0.4);
     ctx.moveTo(cx + 28, cy - 18);
-    ctx.quadraticCurveTo(cx + 44, cy + 6, cx + 32, cy + 24 - armWave);
+    ctx.quadraticCurveTo(cx + 44, cy - 2, cx + 34, cy + 16 + armLift);
     ctx.stroke();
+
+    // Prop in Right Hand (Spear / Bowl / Fruit / Torch)
+    var hx = cx + 34, hy = cy + 16 + armLift;
+    if (propType === 'spear') {
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(hx - 24, hy + 28);
+      ctx.lineTo(hx + 45, hy - 48);
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(hx + 40, hy - 54);
+      ctx.lineTo(hx + 58, hy - 62);
+      ctx.lineTo(hx + 50, hy - 42);
+      ctx.closePath();
+      ctx.fill();
+    } else if (propType === 'bowl') {
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.arc(hx, hy - 2, 13, 0, Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(hx - 11, hy - 4, 22, 4);
+    } else if (propType === 'fruit') {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(hx, hy - 4, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(hx - 2, hy - 16, 6, 4);
+    } else if (propType === 'torch') {
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy + 18);
+      ctx.lineTo(hx + 4, hy - 28);
+      ctx.stroke();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(hx + 4, hy - 36 - Math.sin(f * 0.4) * 3, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(hx + 4, hy - 36, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Head
     ctx.fillStyle = skinGrad;
@@ -273,10 +339,10 @@ const HTML_PAGE = `<!DOCTYPE html>
     }
 
     // Mouth
-    var mOpen = isTalking ? Math.abs(Math.sin(f * 0.35)) * 5 : (variant === 'curly' ? 4.5 : 2);
-    ctx.fillStyle = variant === 'curly' ? '#ffffff' : '#7f1d1d';
+    var mOpen = isTalking ? Math.abs(Math.sin(f * 0.35)) * 5 : (variant === 'curly' || pose === 'dance' ? 5 : 2);
+    ctx.fillStyle = (variant === 'curly' || pose === 'dance') ? '#ffffff' : '#7f1d1d';
     ctx.beginPath();
-    ctx.ellipse(cx, cy - 39, variant === 'curly' ? 11 : 7, 2.5 + mOpen, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy - 39, (variant === 'curly' || pose === 'dance') ? 11 : 7, 2.5 + mOpen, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -284,17 +350,26 @@ const HTML_PAGE = `<!DOCTYPE html>
 
   function render3DShadedScene(ctx, w, h, sc, p, f, shot) {
     ctx.save();
-    var zoom = 1.0 + (shot === 0 ? p * 0.08 : (shot === 1 ? (1 - p) * 0.08 : 0.05));
-    var panX = shot === 1 ? (p - 0.5) * 18 : (shot === 2 ? (0.5 - p) * 18 : 0);
+    var zoom = 1.0 + (shot === 0 ? p * 0.09 : (shot === 1 ? (1 - p) * 0.09 : 0.06));
+    var panX = shot === 1 ? (p - 0.5) * 20 : (shot === 2 ? (0.5 - p) * 20 : 0);
     ctx.translate(w / 2 + panX, h / 2);
     ctx.scale(zoom, zoom);
     ctx.translate(-w / 2, -h / 2);
 
+    // 1. Dynamic Sky per Scene Context
     var sky = ctx.createLinearGradient(0, 0, 0, h);
-    if (sc.isNight) {
+    if (sc.isRedMoon) {
+      sky.addColorStop(0, '#090306');
+      sky.addColorStop(0.55, '#450a0a');
+      sky.addColorStop(1, '#1c1917');
+    } else if (sc.isNight) {
       sky.addColorStop(0, '#090d16');
       sky.addColorStop(0.6, '#1e293b');
       sky.addColorStop(1, '#1c1917');
+    } else if (sc.hasRain) {
+      sky.addColorStop(0, '#334155');
+      sky.addColorStop(0.55, '#64748b');
+      sky.addColorStop(1, '#475569');
     } else {
       sky.addColorStop(0, '#1e3a2f');
       sky.addColorStop(0.55, '#365314');
@@ -303,12 +378,20 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.fillStyle = sky;
     ctx.fillRect(-30, -30, w + 60, h + 60);
 
-    var beam = ctx.createRadialGradient(w * 0.5, h * 0.15, 10, w * 0.5, h * 0.35, w * 0.75);
-    beam.addColorStop(0, sc.isNight ? 'rgba(148,163,184,0.18)' : 'rgba(254,240,138,0.28)');
-    beam.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = beam;
-    ctx.fillRect(0, 0, w, h);
+    // Moon / Red Moon / Sun
+    if (sc.isNight || sc.isRedMoon) {
+      ctx.fillStyle = sc.isRedMoon ? '#dc2626' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(w * 0.78, h * 0.18, 36, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sc.hasSun || sc.sceneType === 'pit_ferment') {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(w * 0.22, h * 0.16, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
+    // Jungle Foliage Canopy
     [
       [w * 0.15, h * 0.22, 85, '#14532d'],
       [w * 0.45, h * 0.16, 95, '#3f6212'],
@@ -316,36 +399,141 @@ const HTML_PAGE = `<!DOCTYPE html>
       [w * 0.65, h * 0.26, 75, '#166534']
     ].forEach(function(tr) {
       var g = ctx.createRadialGradient(tr[0] - 15, tr[1] - 15, 10, tr[0], tr[1], tr[2]);
-      g.addColorStop(0, '#65a30d');
-      g.addColorStop(1, tr[3]);
+      g.addColorStop(0, sc.isNight ? '#1e293b' : '#65a30d');
+      g.addColorStop(1, sc.isNight ? '#0f172a' : tr[3]);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(tr[0], tr[1], tr[2], 0, Math.PI * 2);
       ctx.fill();
     });
 
+    // Ground
     var gnd = ctx.createLinearGradient(0, h * 0.58, 0, h);
-    gnd.addColorStop(0, '#4d5d3b');
+    gnd.addColorStop(0, sc.isNight ? '#1c251c' : '#4d5d3b');
     gnd.addColorStop(1, '#292524');
     ctx.fillStyle = gnd;
     ctx.fillRect(-30, h * 0.58, w + 60, h * 0.45);
 
-    if (sc.hasCave) {
+    // 2. Scene-Specific Composition based on User Script!
+    if (sc.sceneType === 'pit_ferment') {
+      // Scene: Sun + Rain + Earth Pit with Fermenting Fruits & Bubbles!
+      drawPixar3DCaveman(ctx, w * 0.24, h * 0.52, 'tall', f, true, null, 'stand');
+      drawPixar3DCaveman(ctx, w * 0.78, h * 0.54, 'curly', f, false, null, 'stand');
+
+      var px = w * 0.52, py = h * 0.68;
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 74, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      var cols = ['#ef4444', '#f59e0b', '#84cc16', '#a855f7', '#eab308'];
+      for (var fi = 0; fi < 9; fi++) {
+        ctx.fillStyle = cols[fi % cols.length];
+        ctx.beginPath();
+        ctx.arc(px - 40 + fi * 10, py - 4 + (fi % 2) * 7, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Rising Fermentation Bubbles
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.8)';
+      for (var b = 0; b < 7; b++) {
+        var by = py - 16 - ((f * 2.2 + b * 15) % 65);
+        ctx.beginPath();
+        ctx.arc(px - 30 + b * 10, by, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (sc.sceneType === 'gather_fruits') {
+      // Scene: Fruit Tree & Cavemen Eating Fresh Fruits
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(w * 0.48, h * 0.26, 22, h * 0.36);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(w * 0.50, h * 0.26, 78, 0, Math.PI * 2);
+      ctx.fill();
+      for (var tf = 0; tf < 8; tf++) {
+        ctx.fillStyle = tf % 2 === 0 ? '#ef4444' : '#facc15';
+        ctx.beginPath();
+        ctx.arc(w * 0.42 + (tf % 4) * 24, h * 0.22 + Math.floor(tf / 4) * 24, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawPixar3DCaveman(ctx, w * 0.26, h * 0.53, 'tall', f, true, 'fruit', 'stand');
+      drawPixar3DCaveman(ctx, w * 0.72, h * 0.55, 'curly', f, false, 'fruit', 'dance');
+    } else if (sc.sceneType === 'feast_drink') {
+      // Scene: Campfire + Drinking Fermented Juice from Coconut Bowls + Dancing!
+      drawPixar3DCaveman(ctx, w * 0.23, h * 0.52, 'tall', f, true, 'bowl', 'dance');
+      drawPixar3DCaveman(ctx, w * 0.52, h * 0.55, 'curly', f, false, 'bowl', 'dance');
+      drawPixar3DCaveman(ctx, w * 0.80, h * 0.53, 'bun', f, false, 'bowl', 'dance');
+
+      var fx = w * 0.52, fy = h * 0.72;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(fx - 34, fy, 68, 12);
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(fx - 26, fy);
+      ctx.quadraticCurveTo(fx, fy - 62 - Math.sin(f * 0.4) * 12, fx + 26, fy);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(fx - 14, fy);
+      ctx.quadraticCurveTo(fx, fy - 38 - Math.cos(f * 0.4) * 8, fx + 14, fy);
+      ctx.fill();
+    } else if (sc.sceneType === 'hunting' || sc.sceneType === 'dino_battle') {
+      // Scene: Running Cavemen with Spears vs T-Rex Dinosaur or Saber-Tooth Tiger!
+      drawPixar3DCaveman(ctx, w * 0.24, h * 0.53, 'tall', f, true, 'spear', 'run');
+      drawPixar3DCaveman(ctx, w * 0.44, h * 0.55, 'bun', f, false, 'spear', 'run');
+
+      if (sc.hasDino) {
+        var dx = w * 0.76 - p * 30, dy = h * 0.54;
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.ellipse(dx, dy, 54, 36, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(dx - 58, dy - 52, 52, 28);
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(dx - 26, dy - 42, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        var txA = w * 0.76 - p * 25, tyA = h * 0.62;
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(txA - 28, tyA - 16, 56, 26);
+        ctx.beginPath();
+        ctx.arc(txA - 30, tyA - 16, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (sc.sceneType === 'night_mystery') {
+      // Scene: Night Torch + Floating Red-Eyed Shadow Spirit!
+      drawPixar3DCaveman(ctx, w * 0.30, h * 0.53, 'tall', f, true, 'torch', 'stand');
+      if (sc.hasShadow) {
+        var sx = w * 0.68 - p * 35, sy = h * 0.48 + Math.sin(f * 0.2) * 10;
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.9)';
+        ctx.beginPath();
+        ctx.arc(sx, sy - 35, 24, 0, Math.PI * 2);
+        ctx.moveTo(sx - 26, sy - 18);
+        ctx.lineTo(sx - 22, sy + 68);
+        ctx.lineTo(sx + 22, sy + 68);
+        ctx.lineTo(sx + 26, sy - 18);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(sx - 8, sy - 38, 4.5, 0, Math.PI * 2);
+        ctx.arc(sx + 8, sy - 38, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Default Rich Scene: Stone Cave + 3 Cavemen around Stone Food Table!
       ctx.fillStyle = '#44403c';
       ctx.beginPath();
-      ctx.arc(w * 0.80, h * 0.60, 85, Math.PI, 0);
+      ctx.arc(w * 0.82, h * 0.60, 82, Math.PI, 0);
       ctx.fill();
       ctx.fillStyle = '#0c0a09';
       ctx.beginPath();
-      ctx.arc(w * 0.80, h * 0.60, 48, Math.PI, 0);
+      ctx.arc(w * 0.82, h * 0.60, 45, Math.PI, 0);
       ctx.fill();
-    }
 
-    drawPixar3DCaveman(ctx, w * 0.23, h * 0.52, 'tall', f, true);
-    drawPixar3DCaveman(ctx, w * 0.52, h * 0.55, 'curly', f, false);
-    drawPixar3DCaveman(ctx, w * 0.80, h * 0.53, 'bun', f, false);
+      drawPixar3DCaveman(ctx, w * 0.23, h * 0.52, 'tall', f, true, null, 'stand');
+      drawPixar3DCaveman(ctx, w * 0.52, h * 0.55, 'curly', f, false, null, 'stand');
+      drawPixar3DCaveman(ctx, w * 0.80, h * 0.53, 'bun', f, false, null, 'stand');
 
-    if (sc.hasFood && !sc.hasDino) {
       var tx = w * 0.52, ty = h * 0.66;
       [
         [tx - 48, ty + 24, 96, 20, '#57534e'],
@@ -355,7 +543,6 @@ const HTML_PAGE = `<!DOCTYPE html>
         ctx.fillStyle = st[4];
         ctx.fillRect(st[0], st[1], st[2], st[3]);
       });
-
       [
         [-34, -14], [-16, -15], [2, -14], [20, -15], [36, -13],
         [-22, -25], [-4, -27], [14, -25], [-8, -36], [8, -35]
@@ -369,34 +556,12 @@ const HTML_PAGE = `<!DOCTYPE html>
         ctx.ellipse(tx + pt[0], ty + pt[1], 13, 10, 0.2, 0, Math.PI * 2);
         ctx.fill();
       });
-
-      for (var s = 0; s < 6; s++) {
-        var sy = ty - 42 - ((f * 1.8 + s * 18) % 75);
-        var sx = tx - 25 + s * 10 + Math.sin(f * 0.1 + s) * 8;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.beginPath();
-        ctx.arc(sx, sy, 11 + (s % 3) * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    if (sc.hasDino) {
-      var dx = w * 0.72 - p * 35, dy = h * 0.56;
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath();
-      ctx.ellipse(dx, dy, 48, 32, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(dx - 52, dy - 48, 46, 26);
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(dx - 24, dy - 38, 4, 0, Math.PI * 2);
-      ctx.fill();
     }
 
     if (sc.hasRain) {
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
-      ctx.lineWidth = 2;
-      for (var rn = 0; rn < 24; rn++) {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+      ctx.lineWidth = 2.5;
+      for (var rn = 0; rn < 26; rn++) {
         var rx = ((rn * 41 + f * 4) % w);
         var ry = ((rn * 59 + f * 18) % h);
         ctx.beginPath();
