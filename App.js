@@ -861,6 +861,45 @@ Later, hunters chased a giant T-Rex dinosaur with stone spears."></textarea>
       ctx.fill();
     }
 
+    // Flying Prehistoric Pterodactyls in Sky (Day/Sunset)
+    if (!sc.isNight && !sc.hasRain) {
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 2.5;
+      for (var bd = 0; bd < 3; bd++) {
+        var bx = ((w * 0.2 + bd * 140 + f * (1.8 + bd * 0.4)) % (w + 80)) - 40;
+        var by = h * 0.14 + bd * 26 + Math.sin(f * 0.15 + bd) * 6;
+        var flap = Math.sin(f * 0.35 + bd) * 8;
+        ctx.beginPath();
+        ctx.moveTo(bx - 14, by - flap);
+        ctx.quadraticCurveTo(bx - 5, by - 5, bx, by);
+        ctx.quadraticCurveTo(bx + 5, by - 5, bx + 14, by - flap);
+        ctx.stroke();
+      }
+    }
+
+    // Glowing Fireflies in Night / Mist Forest
+    if (sc.isNight || sc.hasMist) {
+      for (var ff = 0; ff < 14; ff++) {
+        var ffx = (w * 0.1 + ff * 63 + Math.sin(f * 0.05 + ff) * 25) % w;
+        var ffy = h * 0.35 + ((ff * 37 + Math.cos(f * 0.06 + ff) * 20) % (h * 0.45));
+        ctx.fillStyle = 'rgba(253, 224, 71, ' + (0.35 + Math.abs(Math.sin(f * 0.12 + ff)) * 0.55) + ')';
+        ctx.beginPath();
+        ctx.arc(ffx, ffy, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Foreground Swaying Grass Blades (3D Parallax Depth)
+    ctx.strokeStyle = sc.isNight ? '#052e16' : '#365314';
+    ctx.lineWidth = 3;
+    for (var gr = 0; gr < w; gr += 26) {
+      var sway = Math.sin(f * 0.1 + gr * 0.05) * 6;
+      ctx.beginPath();
+      ctx.moveTo(gr, h + 10);
+      ctx.quadraticCurveTo(gr + sway, h - 18, gr + sway * 1.5, h - 32 - (gr % 14));
+      ctx.stroke();
+    }
+
     // Rain Streaks
     if (sc.hasRain) {
       ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
@@ -935,18 +974,32 @@ Later, hunters chased a giant T-Rex dinosaur with stone spears."></textarea>
       }
 
       var chunks = [];
+      var recMime = '';
       try {
         var vStream = outCanvas.captureStream(24);
-        recorder = new MediaRecorder(vStream);
+        var mimes = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'];
+        for (var m = 0; m < mimes.length; m++) {
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(mimes[m])) {
+            recMime = mimes[m];
+            break;
+          }
+        }
+        recorder = recMime ? new MediaRecorder(vStream, { mimeType: recMime, videoBitsPerSecond: 2500000 }) : new MediaRecorder(vStream);
         recorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = function() {
           if (!cancelRender && chunks.length > 0) {
-            finalBlob = new Blob(chunks, { type: 'video/webm' });
-            setStatus('✅ Clean ' + totalSeconds + 's 3D Video Ready! Tap Download below.');
+            var outType = recMime.indexOf('mp4') !== -1 ? 'video/mp4' : 'video/webm';
+            finalBlob = new Blob(chunks, { type: outType });
+            setStatus('✅ Clean ' + totalSeconds + 's Video Ready (' + (finalBlob.size / (1024 * 1024)).toFixed(1) + ' MB)! Tap Download below.');
+          } else {
+            setStatus('⚠️ Video buffer empty, please try shorter scenes.');
           }
         };
-        recorder.start(500);
-      } catch (e) { recorder = null; }
+        recorder.start(250);
+      } catch (e) {
+        recorder = null;
+        setStatus('⚠️ Recorder init note: ' + e.message);
+      }
 
       var fps = 24;
       for (var s = 0; s < timeline.length; s++) {
@@ -984,14 +1037,27 @@ Later, hunters chased a giant T-Rex dinosaur with stone spears."></textarea>
       setStatus('⚠️ Please generate the video first!');
       return;
     }
-    setStatus('⏳ Saving clean video to gallery...');
+    var ext = (finalBlob.type && finalBlob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
+    setStatus('⏳ Exporting ' + ext.toUpperCase() + ' (' + (finalBlob.size / (1024 * 1024)).toFixed(1) + ' MB) to Gallery & Share...');
     var reader = new FileReader();
+    reader.onerror = function() {
+      setStatus('❌ FileReader error while exporting video.');
+    };
     reader.onloadend = function() {
-      if (window.ReactNativeWebView) {
-        window.ReactNativeWebView.postMessage(JSON.stringify({
-          type: 'SAVE_VIDEO',
-          base64: reader.result.split(',')[1]
-        }));
+      try {
+        var b64 = reader.result.split(',')[1];
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({
+            type: 'SAVE_VIDEO',
+            ext: ext,
+            base64: b64
+          }));
+          setStatus('✅ Sent to Phone Gallery & Share Menu!');
+        } else {
+          setStatus('❌ WebView bridge not found.');
+        }
+      } catch (err) {
+        setStatus('❌ Save error: ' + err.message);
       }
     };
     reader.readAsDataURL(finalBlob);
@@ -1020,21 +1086,29 @@ export default function App() {
     try {
       const data = JSON.parse(event.nativeEvent.data);
       if (data.type === 'SAVE_VIDEO' && data.base64) {
-        const fileUri = FileSystem.documentDirectory + 'YASH_3D_Clean_StoneAge_' + Date.now() + '.webm';
+        const ext = data.ext || 'mp4';
+        const mime = ext === 'mp4' ? 'video/mp4' : 'video/webm';
+        const fileUri = FileSystem.cacheDirectory + 'YASH_3D_StoneAge_' + Date.now() + '.' + ext;
         await FileSystem.writeAsStringAsync(fileUri, data.base64, {
           encoding: FileSystem.EncodingType.Base64,
         });
 
+        let savedToGallery = false;
         try {
           const perm = await MediaLibrary.requestPermissionsAsync();
           if (perm.status === 'granted') {
             await MediaLibrary.saveToLibraryAsync(fileUri);
-            Alert.alert('✅ Saved!', 'Clean 3D Stone Age video saved to your Gallery / Movies folder!');
+            savedToGallery = true;
           }
         } catch (err) {}
 
         if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(fileUri);
+          await Sharing.shareAsync(fileUri, {
+            mimeType: mime,
+            dialogTitle: 'Save or Open Stone Age Video in CapCut / Gallery',
+          });
+        } else if (savedToGallery) {
+          Alert.alert('✅ Saved!', 'Clean 3D Stone Age video saved to your Gallery!');
         }
       }
     } catch (e) {}
