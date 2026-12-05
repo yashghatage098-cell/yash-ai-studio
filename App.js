@@ -735,6 +735,7 @@ const ENGINE_JS = `
       var studioMode = document.getElementById('studioModeSelect').value;
 
       function buildScenePrompt(lineTxt, scInfo) {
+        var cleanAction = lineTxt.slice(0, 120);
         var moodTag = scInfo.isNight ? "dark moonlit night, glowing full moon, campfire, mysterious shadows" : "warm golden lighting, rich Indian storybook illustration";
         var worldTag = {
           fort: "ancient Indian royal palace courtyard, warm oil lamps, ornate arches",
@@ -749,18 +750,34 @@ const ENGINE_JS = `
         }[scInfo.world] || "classic Indian folklore village, dramatic atmospheric art";
         var charTag = scInfo.hasGhost ? "Indian king carrying mysterious spirit on shoulder, dramatic folklore art"
                     : (scInfo.heroRole === 'king' ? "bearded Indian king in royal blue kurta and turban" : "expressive Indian character in traditional attire");
-        return encodeURIComponent("2D hand-drawn Indian folklore storybook illustration, bold black ink outlines, warm parchment and deep indigo palette, " + worldTag + ", " + charTag + ", " + moodTag + ", no text, no watermark, vertical composition");
+        return encodeURIComponent("2D hand-drawn Indian folklore animation frame in the exact style of oddlittleepics and Amar Chitra Katha, thick bold black ink outlines, flat cel-shaded colors, expressive Indian cartoon character, " + worldTag + ", " + charTag + ", " + moodTag + ", scene context: " + cleanAction + ", no text, no watermark");
       }
+
+      window.__artCallbacks = {};
+      window.__onArtReady = function(reqId, dataUrl) {
+        if (window.__artCallbacks[reqId]) {
+          window.__artCallbacks[reqId](dataUrl);
+          delete window.__artCallbacks[reqId];
+        }
+      };
 
       function loadStoryArt(promptEncoded, w, h) {
         return new Promise(function(resolve) {
-          var img = new Image();
-          img.crossOrigin = "anonymous";
+          var reqId = 'art_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
           var done = false;
-          img.onload = function() { if (!done) { done = true; resolve(img); } };
-          img.onerror = function() { if (!done) { done = true; resolve(null); } };
-          img.src = "https://image.pollinations.ai/prompt/" + promptEncoded + "?width=" + w + "&height=" + h + "&nologo=true&seed=" + Math.floor(Math.random() * 99999);
-          setTimeout(function() { if (!done) { done = true; resolve(null); } }, 8500);
+          window.__artCallbacks[reqId] = function(dataUrl) {
+            if (done) return;
+            if (!dataUrl) { done = true; resolve(null); return; }
+            var img = new Image();
+            img.onload = function() { if (!done) { done = true; resolve(img); } };
+            img.onerror = function() { if (!done) { done = true; resolve(null); } };
+            img.src = dataUrl;
+          };
+          var url = "https://image.pollinations.ai/prompt/" + promptEncoded + "?width=" + w + "&height=" + h + "&model=flux&nologo=true&seed=" + Math.floor(Math.random() * 99999);
+          if (window.ReactNativeWebView) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'FETCH_ART', reqId: reqId, url: url }));
+          }
+          setTimeout(function() { if (!done) { done = true; resolve(null); } }, 14000);
         });
       }
 
@@ -817,7 +834,7 @@ const ENGINE_JS = `
         }[scInfo.world] || "classic Indian folklore village, dramatic atmospheric art";
         var charTag = scInfo.hasGhost ? "Indian king carrying mysterious spirit on shoulder, dramatic folklore art"
                     : (scInfo.heroRole === 'king' ? "bearded Indian king in royal blue kurta and turban" : "expressive Indian character in traditional attire");
-        return encodeURIComponent("2D hand-drawn Indian folklore storybook illustration, bold black ink outlines, warm parchment and deep indigo palette, " + worldTag + ", " + charTag + ", " + moodTag + ", no text, no watermark, vertical composition");
+        return encodeURIComponent("2D hand-drawn Indian folklore animation frame in the exact style of oddlittleepics and Amar Chitra Katha, thick bold black ink outlines, flat cel-shaded colors, expressive Indian cartoon character, " + worldTag + ", " + charTag + ", " + moodTag + ", scene context: " + cleanAction + ", no text, no watermark");
       }
 
       function loadStoryArt(promptEncoded, w, h) {
@@ -1177,7 +1194,24 @@ export default function App() {
   const handleMessage = async (event) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'STOP_SPEAK') {
+      if (data.type === 'FETCH_ART' && data.url) {
+        try {
+          const resp = await fetch(data.url);
+          const blob = await resp.blob();
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const b64 = reader.result;
+            if (webRef.current) {
+              webRef.current.injectJavaScript(`window.__onArtReady("${data.reqId}", ${JSON.stringify(b64)}); true;`);
+            }
+          };
+          reader.readAsDataURL(blob);
+        } catch (err) {
+          if (webRef.current) {
+            webRef.current.injectJavaScript(`window.__onArtReady("${data.reqId}", null); true;`);
+          }
+        }
+      } else if (data.type === 'STOP_SPEAK') {
         Speech.stop();
       } else if (data.type === 'SPEAK' && data.text) {
         Speech.stop();
