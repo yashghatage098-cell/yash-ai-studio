@@ -99,7 +99,7 @@ const HTML_PAGE = `<!DOCTYPE html>
     <div class="stage">
       <div class="canvas-box">
         <canvas id="outCanvas" width="360" height="640"></canvas>
-        <canvas id="glCanvas" width="360" height="640" style="display:none;"></canvas>
+        <canvas id="glCanvas" width="360" height="640" style="position:absolute;left:0;top:0;opacity:0.01;pointer-events:none;"></canvas>
       </div>
     </div>
     <button class="btn btn-success" id="saveBtn">⬇️ व्हिडिओ गॅलरीमध्ये डाउनलोड / सेव्ह करा</button>
@@ -485,8 +485,15 @@ const ENGINE_JS = `
         glCanvas.width = 854; glCanvas.height = 480;
       }
 
-      var renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
-      renderer.setSize(glCanvas.width, glCanvas.height);
+      var renderer = null;
+      var useWebGL = false;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'default' });
+        renderer.setSize(glCanvas.width, glCanvas.height);
+        useWebGL = true;
+      } catch (glErr) {
+        useWebGL = false;
+      }
 
       var raw = story.split(/[.!?।\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
       var baseLines = raw.length ? raw : [story];
@@ -528,7 +535,8 @@ const ENGINE_JS = `
         var sc = analyzeStoneAgeLine(lineText);
 
         // Build Rich 3D Prehistoric Jungle Scene
-        var scene3D = new THREE.Scene();
+        var scene3D = useWebGL ? new THREE.Scene() : null;
+        if (useWebGL) {
         var skyCol = sc.isNight ? 0x0b132b : 0x2d4c3e;
         scene3D.background = new THREE.Color(skyCol);
         scene3D.fog = new THREE.FogExp2(skyCol, 0.055);
@@ -597,6 +605,7 @@ const ENGINE_JS = `
           scene3D.add(dinoObj);
         }
 
+        }
         setStatus('🎬 3D सीन ' + (s + 1) + '/' + timeline.length + ' (' + ((s + 1) * secPerScene) + 's/' + totalSeconds + 's)...');
         speakClearVoice(lineText, voiceLang, voiceGender);
         if (audioEngine) {
@@ -637,8 +646,51 @@ const ENGINE_JS = `
             dinoObj.userData.jaw.rotation.x = Math.abs(Math.sin(f * 0.35)) * 0.35;
           }
 
-          renderer.render(scene3D, camera);
-          outCtx.drawImage(glCanvas, 0, 0, outCanvas.width, outCanvas.height);
+          if (useWebGL && renderer && scene3D) {
+            renderer.render(scene3D, camera);
+            outCtx.drawImage(glCanvas, 0, 0, outCanvas.width, outCanvas.height);
+          } else {
+            // 3D-Shaded Pixar Fallback Renderer
+            var w = outCanvas.width, h = outCanvas.height;
+            var bg = outCtx.createLinearGradient(0, 0, 0, h);
+            bg.addColorStop(0, sc.isNight ? '#0b132b' : '#1e3a2f');
+            bg.addColorStop(1, '#292524');
+            outCtx.fillStyle = bg;
+            outCtx.fillRect(0, 0, w, h);
+            outCtx.fillStyle = '#4d5d3b';
+            outCtx.fillRect(0, h * 0.62, w, h * 0.38);
+
+            // 3 Cavemen + Stone Table with Steaming Potatoes
+            [
+              { x: w * 0.26, y: h * 0.56, col: '#c2935b', sc: 1.08 },
+              { x: w * 0.50, y: h * 0.58, col: '#5c3a21', sc: 0.88 },
+              { x: w * 0.74, y: h * 0.56, col: '#9a4e1c', sc: 1.0 }
+            ].forEach(function(c, idx) {
+              var bob = Math.sin(f * 0.2 + idx) * 4;
+              outCtx.fillStyle = c.col;
+              outCtx.beginPath();
+              outCtx.ellipse(c.x, c.y + bob, 26 * c.sc, 42 * c.sc, 0, 0, Math.PI * 2);
+              outCtx.fill();
+              outCtx.fillStyle = '#e0a278';
+              outCtx.beginPath();
+              outCtx.arc(c.x, c.y - 54 * c.sc + bob, 22 * c.sc, 0, Math.PI * 2);
+              outCtx.fill();
+              outCtx.fillStyle = '#1c1917';
+              outCtx.beginPath();
+              outCtx.arc(c.x, c.y - 62 * c.sc + bob, 23 * c.sc, Math.PI, 0);
+              outCtx.fill();
+            });
+
+            // Stone Table + Potatoes + Steam
+            outCtx.fillStyle = '#78716c';
+            outCtx.fillRect(w * 0.34, h * 0.66, w * 0.32, 28);
+            outCtx.fillStyle = '#d97706';
+            for (var pt = 0; pt < 5; pt++) {
+              outCtx.beginPath();
+              outCtx.arc(w * 0.40 + pt * 22, h * 0.65, 11, 0, Math.PI * 2);
+              outCtx.fill();
+            }
+          }
 
           // Cinematic Subtitles
           var grad = outCtx.createLinearGradient(0, outCanvas.height * 0.68, 0, outCanvas.height);
@@ -662,6 +714,8 @@ const ENGINE_JS = `
       if (recorder && recorder.state !== 'inactive') {
         recorder.stop();
       }
+    } catch (mainErr) {
+      setStatus('❌ Error: ' + (mainErr && mainErr.message ? mainErr.message : mainErr));
     } finally {
       genBtn.disabled = false;
       stopBtn.style.display = 'none';
@@ -752,6 +806,7 @@ export default function App() {
         javaScriptEnabled={true}
         domStorageEnabled={true}
         mediaPlaybackRequiresUserAction={false}
+        allowsInlineMediaPlayback={true}
         onMessage={handleMessage}
       />
     </SafeAreaView>
