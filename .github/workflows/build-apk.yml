@@ -29,8 +29,9 @@ jobs:
       - name: Generate Android Folder
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Fix Gradle & Kotlin 2.2.0 Version Mismatch
+      - name: Pin Stable Gradle 8.10.2 & Kotlin 2.0.21
         run: |
+          sed -i 's|gradle-.*-bin.zip|gradle-8.10.2-bin.zip|g' android/gradle/wrapper/gradle-wrapper.properties
           sed -i '/foojay-resolver-convention/d' node_modules/@react-native/gradle-plugin/settings.gradle.kts android/settings.gradle 2>/dev/null || true
           find node_modules/@react-native/gradle-plugin android -type f \( -name "*.kts" -o -name "*.gradle" -o -name "*.toml" \) -exec sed -i 's/2\.2\.0/2.0.21/g' {} + 2>/dev/null || true
 
