@@ -46,6 +46,13 @@ const HTML_PAGE = `<!DOCTYPE html>
     <label>१. तुमची कोणतीही स्टोरी इथे पेस्ट करा (हॉरर / ऐतिहासिक / कॉमेडी / मोटिव्हेशनल / किड्स / क्राइम):</label>
     <textarea id="storyInput" placeholder="कोणत्याही विषयावरची स्टोरी मराठी, हिंदी किंवा English मध्ये इथे पेस्ट करा... अ‍ॅप प्रत्येक ओळीप्रमाणे आपोआप 3D सीन, पाऊस, रात्र, गाड्या, प्राणी आणि कॅरेक्टर्स तयार करेल!"></textarea>
 
+    <div style="margin-top: 10px;">
+      <label>🎨 व्हिडिओ स्टाईल मोड निवडा:</label>
+      <select id="studioModeSelect">
+        <option value="storybook" selected>✨ AI Illustrated Storybook (व्हायरल स्टोरी आर्ट + कॅमेरा मोशन)</option>
+        <option value="3d_toon">🎬 3D Toon Cinema (3D कॅरेक्टर्स + कार्टून आउटलाईन)</option>
+      </select>
+    </div>
     <div class="row">
       <div class="col">
         <label>२. व्हिडिओ साईज:</label>
@@ -718,12 +725,87 @@ const ENGINE_JS = `
         recorder.start(500);
       } catch (e) { recorder = null; }
 
+      var studioMode = document.getElementById('studioModeSelect').value;
+
+      function buildScenePrompt(lineTxt, scInfo) {
+        var moodTag = scInfo.isNight ? "dark moonlit night, glowing full moon, campfire, mysterious shadows" : "warm golden lighting, rich Indian storybook illustration";
+        var worldTag = {
+          fort: "ancient Indian royal palace courtyard, warm oil lamps, ornate arches",
+          forest: "deep mystical Indian forest, twisted banyan trees, full moon in sky",
+          room: "traditional Indian wooden house room, warm lantern light",
+          temple: "ancient carved stone Indian temple, glowing diyas",
+          graveyard: "eerie midnight forest path, fog, glowing campfire, full moon",
+          city: "vibrant Indian town street, dramatic lighting",
+          water: "serene river bank at twilight, glowing reflections",
+          road_bike: "scenic highway at dusk, dramatic motion",
+          road_car: "dramatic city road, cinematic headlights"
+        }[scInfo.world] || "classic Indian folklore village, dramatic atmospheric art";
+        var charTag = scInfo.hasGhost ? "Indian king carrying mysterious spirit on shoulder, dramatic folklore art"
+                    : (scInfo.heroRole === 'king' ? "bearded Indian king in royal blue kurta and turban" : "expressive Indian character in traditional attire");
+        return encodeURIComponent("2D hand-drawn Indian folklore storybook illustration, bold black ink outlines, warm parchment and deep indigo palette, " + worldTag + ", " + charTag + ", " + moodTag + ", no text, no watermark, vertical composition");
+      }
+
+      function loadStoryArt(promptEncoded, w, h) {
+        return new Promise(function(resolve) {
+          var img = new Image();
+          img.crossOrigin = "anonymous";
+          var done = false;
+          img.onload = function() { if (!done) { done = true; resolve(img); } };
+          img.onerror = function() { if (!done) { done = true; resolve(null); } };
+          img.src = "https://image.pollinations.ai/prompt/" + promptEncoded + "?width=" + w + "&height=" + h + "&nologo=true&seed=" + Math.floor(Math.random() * 99999);
+          setTimeout(function() { if (!done) { done = true; resolve(null); } }, 8500);
+        });
+      }
+
+      function drawFallbackStoryArt(ctx, w, h, scInfo, p) {
+        var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        if (scInfo.isNight) {
+          bgGrad.addColorStop(0, '#090d16');
+          bgGrad.addColorStop(0.6, '#1e293b');
+          bgGrad.addColorStop(1, '#0f172a');
+        } else {
+          bgGrad.addColorStop(0, '#fef3c7');
+          bgGrad.addColorStop(0.6, '#fde68a');
+          bgGrad.addColorStop(1, '#d97706');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Full Moon or Sun with soft halo
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(w * 0.68, h * 0.24, w * 0.16, 0, Math.PI * 2);
+        ctx.fillStyle = scInfo.isNight ? 'rgba(241, 245, 249, 0.85)' : 'rgba(245, 158, 11, 0.65)';
+        ctx.fill();
+        ctx.restore();
+
+        // Hand-drawn style archway / tree silhouettes with bold ink outlines
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 5;
+        ctx.fillStyle = scInfo.isNight ? '#111827' : '#92400e';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.72);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.64 - p * 12, w, h * 0.72);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
       var fps = 24;
       for (var s = 0; s < timeline.length; s++) {
         if (cancelRender) break;
         var item = timeline[s];
         var lineText = item.text;
         var sc = analyzeAnyStoryLine(lineText);
+
+        var storyImg = null;
+        if (studioMode === 'storybook') {
+          setStatus('🎨 सीन ' + (s + 1) + '/' + timeline.length + ' साठी AI स्टोरीबुक आर्ट तयार होत आहे...');
+          storyImg = await loadStoryArt(buildScenePrompt(lineText, sc), glCanvas.width, glCanvas.height);
+        }
+
         setStatus('🎬 सीन ' + (s + 1) + '/' + timeline.length + ' (' + ((s + 1) * secPerScene) + 's/' + totalSeconds + 's)...');
 
         speakClearVoice(lineText, voiceLang, voiceGender);
@@ -731,238 +813,227 @@ const ENGINE_JS = `
           await audioEngine.playSceneMusicAndVoice(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.mood);
         }
 
-        var scene3D = new THREE.Scene();
-        var skyMap = {
-          space: 0x020617, snow: 0xbae6fd, temple: 0xfde68a,
-          room: 0x334155, fort: 0xfdba74, city: 0x60a5fa,
-          water: 0x0284c7, graveyard: 0x1e293b, forest: 0x38bdf8, village: 0x38bdf8
-        };
-        var skyHex = sc.isNight ? 0x0f172a : (sc.isSunset ? 0xf97316 : (skyMap[sc.world] || 0x38bdf8));
-        scene3D.background = new THREE.Color(skyHex);
-        scene3D.fog = new THREE.FogExp2(skyHex, 0.008);
-
-        var camera = new THREE.PerspectiveCamera(48, glCanvas.width / glCanvas.height, 0.1, 100);
-
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        var hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.75);
-        var dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
-        dirLight.position.set(5, 12, 7);
-        dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 1024;
-        dirLight.shadow.mapSize.height = 1024;
-        var rimLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
-        rimLight.position.set(-5, 5, -6);
-        scene3D.add(hemiLight, dirLight, rimLight);
-
-        var groundMap = {
-          space: 0x1e1b4b, snow: 0xf8fafc, temple: 0xf59e0b,
-          road_bike: 0x475569, road_car: 0x475569, room: 0x78716c,
-          water: 0x0ea5e9, fort: 0xb45309, city: 0x64748b,
-          graveyard: 0x4b5563, forest: 0x15803d, village: 0x22c55e
-        };
-        var ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 100), new THREE.MeshStandardMaterial({ color: groundMap[sc.world] || 0x22c55e }));
-        ground.rotation.x = -Math.PI / 2;
-        ground.receiveShadow = true;
-        scene3D.add(ground);
-        if (sc.world !== 'room') {
-          for (var m = 0; m < 5; m++) {
-            var mtn = new THREE.Mesh(new THREE.ConeGeometry(6 + m, 9 + (m % 3) * 3, 6), new THREE.MeshStandardMaterial({ color: sc.isNight ? 0x1e293b : 0x475569, roughness: 0.9 }));
-            mtn.position.set(-14 + m * 7, 4.5, -28);
-            scene3D.add(mtn);
-          }
-        }
-
-        var movingProps = [];
-        if (sc.world === 'room') {
-          var backWall = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-          backWall.position.set(0, 3, -5.0);
-          var door = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.4, 0.25), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-          door.position.set(2.0, 1.7, -4.8);
-          scene3D.add(backWall, door);
-        } else if (sc.world === 'fort' || sc.world === 'temple') {
-          var fortWall = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 1.2), new THREE.MeshStandardMaterial({ color: sc.world === 'temple' ? 0xf59e0b : 0xd97706 }));
-          fortWall.position.set(0, 2.5, -6.0);
-          var flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-          flagPole.position.set(0, 6.2, -6.0);
-          var bhagwa = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.4, 4), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
-          bhagwa.rotation.z = -Math.PI / 2;
-          bhagwa.position.set(0.7, 7.2, -6.0);
-          scene3D.add(fortWall, flagPole, bhagwa);
-        } else {
-          for (var t = 0; t < 16; t++) {
-            var propMesh;
-            if (sc.world === 'city') {
-              var bh = 3 + (t % 4) * 1.4;
-              propMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, bh, 1.8), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
-              propMesh.position.set((t % 2 === 0 ? -3.8 : 3.8), bh / 2, -t * 4.2);
-            } else if (sc.world === 'graveyard') {
-              propMesh = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.4, 0.25), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
-              propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0.7, -t * 3.5);
-            } else if (sc.world === 'snow') {
-              propMesh = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.8, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-              propMesh.position.set((t % 2 === 0 ? -3.4 : 3.4), 1.9, -t * 3.5);
-            } else if (sc.world === 'space') {
-              propMesh = new THREE.Mesh(new THREE.SphereGeometry(0.45 + (t % 3) * 0.2, 14, 14), new THREE.MeshStandardMaterial({ color: 0xa855f7 }));
-              propMesh.position.set((t % 2 === 0 ? -3.5 : 3.5), 2.5 + (t % 3), -t * 4.0);
-            } else {
-              propMesh = new THREE.Group();
-              var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
-              trunk.position.y = 0.9;
-              var leaf1 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 }));
-              leaf1.position.y = 2.4;
-              var leaf2 = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 }));
-              leaf2.position.y = 3.4;
-              propMesh.add(trunk, leaf1, leaf2);
-              propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0, -t * 3.6);
-            }
-            scene3D.add(propMesh);
-            movingProps.push(propMesh);
-          }
-        }
-
-        // Dynamic Rain / Snow Particles
-        var rainDrops = [];
-        if (sc.isRain || sc.world === 'snow') {
-          var dropMat = new THREE.MeshBasicMaterial({ color: sc.world === 'snow' ? 0xffffff : 0x93c5fd });
-          var dropGeo = sc.world === 'snow' ? new THREE.SphereGeometry(0.05, 6, 6) : new THREE.CylinderGeometry(0.015, 0.015, 0.35, 4);
-          for (var r = 0; r < 45; r++) {
-            var dr = new THREE.Mesh(dropGeo, dropMat);
-            dr.position.set((Math.random() - 0.5) * 9, Math.random() * 6, (Math.random() - 0.5) * 8);
-            scene3D.add(dr);
-            rainDrops.push(dr);
-          }
-        }
-
+        var scene3D = null, camera = null;
+        var movingProps = [], rainDrops = [];
         var bikeObj = null, carObj = null, heroObj = null, char2 = null, ghostObj = null, animalObj = null, horseObj = null, birdObj = null, propItem = null;
 
-        if (sc.world === 'road_bike') {
-          bikeObj = make3DBike(THREE);
-          scene3D.add(bikeObj);
-        } else if (sc.world === 'road_car') {
-          carObj = make3DCar(THREE, sc.hasPolice);
-          scene3D.add(carObj);
-        } else {
-          heroObj = make3DHuman(THREE, sc.heroRole);
-          heroObj.position.set(-0.55, 0, 0.5);
-          scene3D.add(heroObj);
+        if (studioMode === '3d_toon') {
+          scene3D = new THREE.Scene();
+          var skyMap = {
+            space: 0x020617, snow: 0xbae6fd, temple: 0xfde68a,
+            room: 0x334155, fort: 0xfdba74, city: 0x60a5fa,
+            water: 0x0284c7, graveyard: 0x0f172a, forest: 0x1e293b, village: 0x38bdf8
+          };
+          var skyHex = sc.isNight ? 0x090d16 : (sc.isSunset ? 0xf97316 : (skyMap[sc.world] || 0x38bdf8));
+          scene3D.background = new THREE.Color(skyHex);
+          scene3D.fog = new THREE.FogExp2(skyHex, 0.008);
+
+          camera = new THREE.PerspectiveCamera(48, glCanvas.width / glCanvas.height, 0.1, 100);
+
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          var hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.8);
+          var dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+          dirLight.position.set(5, 12, 7);
+          dirLight.castShadow = true;
+          var rimLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+          rimLight.position.set(-5, 5, -6);
+          scene3D.add(hemiLight, dirLight, rimLight);
+
+          // Big Glowing Full Moon for Night Scenes
+          if (sc.isNight) {
+            var moon = new THREE.Mesh(new THREE.SphereGeometry(2.4, 24, 24), new THREE.MeshBasicMaterial({ color: 0xf1f5f9 }));
+            moon.position.set(2.5, 6.5, -18);
+            scene3D.add(moon);
+          }
+
+          var groundMap = {
+            space: 0x1e1b4b, snow: 0xf8fafc, temple: 0xf59e0b,
+            road_bike: 0x475569, road_car: 0x475569, room: 0x78716c,
+            water: 0x0ea5e9, fort: 0xb45309, city: 0x64748b,
+            graveyard: 0x374151, forest: 0x15803d, village: 0x22c55e
+          };
+          var ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 100), new THREE.MeshStandardMaterial({ color: groundMap[sc.world] || 0x22c55e }));
+          ground.rotation.x = -Math.PI / 2;
+          ground.receiveShadow = true;
+          scene3D.add(ground);
+
+          if (sc.world !== 'room') {
+            for (var m = 0; m < 5; m++) {
+              var mtn = new THREE.Mesh(new THREE.ConeGeometry(6 + m, 9 + (m % 3) * 3, 6), new THREE.MeshStandardMaterial({ color: sc.isNight ? 0x1e293b : 0x475569, roughness: 0.9 }));
+              mtn.position.set(-14 + m * 7, 4.5, -28);
+              scene3D.add(mtn);
+            }
+          }
+
+          if (sc.world === 'room') {
+            var backWall = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+            backWall.position.set(0, 3, -5.0);
+            var door = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.4, 0.25), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+            door.position.set(2.0, 1.7, -4.8);
+            scene3D.add(backWall, door);
+          } else if (sc.world === 'fort' || sc.world === 'temple') {
+            var fortWall = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 1.2), new THREE.MeshStandardMaterial({ color: sc.world === 'temple' ? 0xf59e0b : 0xd97706 }));
+            fortWall.position.set(0, 2.5, -6.0);
+            var flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+            flagPole.position.set(0, 6.2, -6.0);
+            var bhagwa = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.4, 4), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+            bhagwa.rotation.z = -Math.PI / 2;
+            bhagwa.position.set(0.7, 7.2, -6.0);
+            scene3D.add(fortWall, flagPole, bhagwa);
+          } else {
+            for (var t = 0; t < 16; t++) {
+              var propMesh;
+              if (sc.world === 'city') {
+                var bh = 3 + (t % 4) * 1.4;
+                propMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, bh, 1.8), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+                propMesh.position.set((t % 2 === 0 ? -3.8 : 3.8), bh / 2, -t * 4.2);
+              } else if (sc.world === 'graveyard') {
+                propMesh = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.4, 0.25), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+                propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0.7, -t * 3.5);
+              } else {
+                propMesh = new THREE.Group();
+                var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
+                trunk.position.y = 0.9;
+                var leaf1 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 }));
+                leaf1.position.y = 2.4;
+                var leaf2 = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 }));
+                leaf2.position.y = 3.4;
+                propMesh.add(trunk, leaf1, leaf2);
+                propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0, -t * 3.6);
+              }
+              scene3D.add(propMesh);
+              movingProps.push(propMesh);
+            }
+          }
+
+          if (sc.world === 'road_bike') {
+            bikeObj = make3DBike(THREE);
+            scene3D.add(bikeObj);
+          } else if (sc.world === 'road_car') {
+            carObj = make3DCar(THREE, sc.hasPolice);
+            scene3D.add(carObj);
+          } else {
+            heroObj = make3DHuman(THREE, sc.heroRole);
+            heroObj.position.set(sc.secondRole ? -0.55 : 0, 0, 0.5);
+            scene3D.add(heroObj);
+          }
+
+          if (sc.secondRole) {
+            char2 = make3DHuman(THREE, sc.secondRole);
+            char2.position.set(0.65, 0, 0.5);
+            scene3D.add(char2);
+          }
+          if (sc.hasGhost) {
+            ghostObj = make3DGhost(THREE);
+            ghostObj.position.set(1.05, 0.3, -0.4);
+            scene3D.add(ghostObj);
+          }
+          if (sc.animalType) {
+            animalObj = make3DAnimal(THREE, sc.animalType);
+            animalObj.position.set(-0.95, 0, 1.1);
+            scene3D.add(animalObj);
+          }
+          if (sc.horseType) {
+            horseObj = make3DAnimal(THREE, sc.horseType);
+            horseObj.position.set(1.05, 0, 0.6);
+            scene3D.add(horseObj);
+          }
+          if (sc.hasFire || sc.isNight) {
+            propItem = make3DTreasureOrFire(THREE, false);
+            propItem.position.set(1.35, 0, 1.3);
+            scene3D.add(propItem);
+          }
+
+          // Add Crisp Black Cartoon Ink Outline to all 3D meshes!
+          scene3D.traverse(function(obj) {
+            if (obj.isMesh && obj.geometry && obj.geometry.type !== 'PlaneGeometry') {
+              var edges = new THREE.EdgesGeometry(obj.geometry, 28);
+              var line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x090d16 }));
+              obj.add(line);
+            }
+          });
         }
 
-        if (sc.secondRole) {
-          char2 = make3DHuman(THREE, sc.secondRole);
-          char2.position.set(0.75, 0, 0.5);
-          scene3D.add(char2);
-        }
-
-        if (sc.hasGhost) {
-          ghostObj = make3DGhost(THREE);
-          ghostObj.position.set(1.25, 0.3, -0.6);
-          scene3D.add(ghostObj);
-        }
-
-        if (sc.animalType) {
-          animalObj = make3DAnimal(THREE, sc.animalType);
-          animalObj.position.set(-1.1, 0, 1.1);
-          scene3D.add(animalObj);
-        }
-
-        if (sc.horseType) {
-          horseObj = make3DAnimal(THREE, sc.horseType);
-          horseObj.position.set(1.15, 0, 0.6);
-          scene3D.add(horseObj);
-        }
-
-        if (sc.hasBirds) {
-          birdObj = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.8, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-          birdObj.rotation.z = Math.PI / 2;
-          birdObj.position.set(0, 3.1, -0.4);
-          scene3D.add(birdObj);
-        }
-
-        if (sc.hasTreasure || sc.hasFire) {
-          propItem = make3DTreasureOrFire(THREE, sc.hasTreasure);
-          propItem.position.set(0.1, 0, 1.2);
-          scene3D.add(propItem);
-        }
-
+        var gl2d = glCanvas.getContext('2d');
         var totalFrames = secPerScene * fps;
         for (var f = 0; f < totalFrames; f++) {
           if (cancelRender) break;
-
           var p = f / totalFrames;
-          if (item.shot === 0) {
-            camera.position.set(Math.sin(p * Math.PI) * 0.75, 1.75, 4.45 - p * 0.65);
-            camera.lookAt(0, 1.35, 0.4);
-          } else if (item.shot === 1) {
-            camera.position.set(1.55 - p * 3.1, 1.85, 4.15);
-            camera.lookAt(0, 1.38, 0.4);
-          } else {
-            camera.position.set(-0.95 + p * 1.9, 1.55, 3.75);
-            camera.lookAt(0, 1.45, 0.4);
-          }
 
-          rainDrops.forEach(function(dr) {
-            dr.position.y -= sc.world === 'snow' ? 0.05 : 0.22;
-            if (dr.position.y < 0) dr.position.y = 6;
-          });
-
-          if (heroObj) {
-            if (heroObj.userData.mouth) heroObj.userData.mouth.scale.y = 0.6 + Math.abs(Math.sin(f * 0.45)) * 1.8;
-            heroObj.position.y = Math.abs(Math.sin(f * 0.16)) * 0.07;
-            heroObj.userData.legL.rotation.x = Math.sin(f * 0.16) * 0.4;
-            heroObj.userData.legR.rotation.x = -Math.sin(f * 0.16) * 0.4;
-            heroObj.userData.armL.rotation.x = -Math.sin(f * 0.16) * 0.35;
-            heroObj.userData.armR.rotation.x = Math.sin(f * 0.16) * 0.35;
-          }
-          if (char2) {
-            char2.position.y = Math.abs(Math.cos(f * 0.16)) * 0.07;
-            char2.userData.legL.rotation.x = -Math.sin(f * 0.16) * 0.4;
-            char2.userData.legR.rotation.x = Math.sin(f * 0.16) * 0.4;
-          }
-
-          if (sc.world === 'road_bike' || sc.world === 'road_car') {
-            movingProps.forEach(function(tr) {
-              tr.position.z += 0.38;
-              if (tr.position.z > 6) tr.position.z = -48;
-            });
-            if (bikeObj) {
-              if (sc.isFallen) { bikeObj.rotation.z = 1.15; bikeObj.position.y = 0.25; } else { bikeObj.rotation.z = 0; }
-              bikeObj.position.y = Math.sin(f * 0.4) * 0.03;
-              bikeObj.userData.wFront.rotation.x += 0.35;
-              bikeObj.userData.wBack.rotation.x += 0.35;
+          if (studioMode === 'storybook') {
+            var drawCtx = recCtx;
+            var cw = recCanvas.width, ch = recCanvas.height;
+            if (storyImg) {
+              // Smooth Ken-Burns Cinema Pan & Zoom
+              var zoom = 1.0 + (item.shot === 0 ? p * 0.14 : (item.shot === 1 ? (1 - p) * 0.14 : 0.08));
+              var panX = item.shot === 1 ? (p - 0.5) * 35 : (item.shot === 2 ? (0.5 - p) * 35 : 0);
+              var sw = cw * zoom, sh = ch * zoom;
+              drawCtx.drawImage(storyImg, (cw - sw) / 2 + panX, (ch - sh) / 2, sw, sh);
+            } else {
+              drawFallbackStoryArt(drawCtx, cw, ch, sc, p);
             }
-            if (carObj) {
-              carObj.position.y = Math.sin(f * 0.35) * 0.02;
-              carObj.userData.wheels.forEach(function(w) { w.rotation.x += 0.35; });
-              if (carObj.userData.sirenR) {
-                carObj.userData.sirenR.visible = (f % 10 < 5);
-                carObj.userData.sirenB.visible = (f % 10 >= 5);
+            // Mirror live preview onto visible canvas
+            glCanvas.style.display = 'none';
+            subCanvas.style.position = 'relative';
+          } else {
+            glCanvas.style.display = 'block';
+            subCanvas.style.position = 'absolute';
+            if (item.shot === 0) {
+              camera.position.set(Math.sin(p * Math.PI) * 0.75, 1.75, 4.45 - p * 0.65);
+              camera.lookAt(0, 1.35, 0.4);
+            } else if (item.shot === 1) {
+              camera.position.set(1.55 - p * 3.1, 1.85, 4.15);
+              camera.lookAt(0, 1.38, 0.4);
+            } else {
+              camera.position.set(-0.95 + p * 1.9, 1.55, 3.75);
+              camera.lookAt(0, 1.45, 0.4);
+            }
+
+            if (heroObj) {
+              if (heroObj.userData.mouth) heroObj.userData.mouth.scale.y = 0.6 + Math.abs(Math.sin(f * 0.45)) * 1.8;
+              heroObj.position.y = Math.abs(Math.sin(f * 0.16)) * 0.07;
+              heroObj.userData.legL.rotation.x = Math.sin(f * 0.16) * 0.4;
+              heroObj.userData.legR.rotation.x = -Math.sin(f * 0.16) * 0.4;
+              heroObj.userData.armL.rotation.x = -Math.sin(f * 0.16) * 0.35;
+              heroObj.userData.armR.rotation.x = Math.sin(f * 0.16) * 0.35;
+            }
+            if (char2) {
+              char2.position.y = Math.abs(Math.cos(f * 0.16)) * 0.07;
+              char2.userData.legL.rotation.x = -Math.sin(f * 0.16) * 0.4;
+              char2.userData.legR.rotation.x = Math.sin(f * 0.16) * 0.4;
+            }
+            if (sc.world === 'road_bike' || sc.world === 'road_car') {
+              movingProps.forEach(function(tr) {
+                tr.position.z += 0.38;
+                if (tr.position.z > 6) tr.position.z = -48;
+              });
+              if (bikeObj) {
+                if (sc.isFallen) { bikeObj.rotation.z = 1.15; bikeObj.position.y = 0.25; } else { bikeObj.rotation.z = 0; }
+                bikeObj.position.y = Math.sin(f * 0.4) * 0.03;
+                bikeObj.userData.wFront.rotation.x += 0.35;
+                bikeObj.userData.wBack.rotation.x += 0.35;
+              }
+              if (carObj) {
+                carObj.position.y = Math.sin(f * 0.35) * 0.02;
+                carObj.userData.wheels.forEach(function(w) { w.rotation.x += 0.35; });
               }
             }
+            if (ghostObj) ghostObj.position.y = 0.45 + Math.sin(f * 0.12) * 0.25;
+            if (animalObj) {
+              if (animalObj.userData.tail) animalObj.userData.tail.rotation.z = Math.sin(f * 0.45) * 0.5;
+              animalObj.position.x = -0.95 + Math.sin(f * 0.07) * 0.65;
+              animalObj.userData.legs.forEach(function(l, li) { l.rotation.x = Math.sin(f * 0.4 + li) * 0.5; });
+            }
+            renderer.render(scene3D, camera);
+            recCtx.drawImage(glCanvas, 0, 0, recCanvas.width, recCanvas.height);
           }
 
-          if (ghostObj) ghostObj.position.y = 0.45 + Math.sin(f * 0.12) * 0.25;
-          if (animalObj) {
-            if (animalObj.userData.tail) animalObj.userData.tail.rotation.z = Math.sin(f * 0.45) * 0.5;
-            animalObj.position.x = -1.1 + Math.sin(f * 0.07) * 0.75;
-            animalObj.userData.legs.forEach(function(l, li) {
-              l.rotation.x = Math.sin(f * 0.4 + li) * 0.5;
-            });
-          }
-          if (horseObj) {
-            horseObj.position.x = 1.15 - Math.sin(f * 0.05) * 0.7;
-            horseObj.userData.legs.forEach(function(l, li) {
-              l.rotation.x = Math.sin(f * 0.35 + li) * 0.45;
-            });
-          }
-          if (birdObj) {
-            birdObj.position.x = Math.sin(f * 0.05) * 2.0;
-            birdObj.position.y = 3.1 + Math.cos(f * 0.07) * 0.3;
-          }
-
-          renderer.render(scene3D, camera);
-
+          // Render Subtitles & Composite Frame
           subCtx.clearRect(0, 0, subCanvas.width, subCanvas.height);
+          if (studioMode === 'storybook') {
+            subCtx.drawImage(recCanvas, 0, 0, subCanvas.width, subCanvas.height);
+          }
           var grad = subCtx.createLinearGradient(0, subCanvas.height * 0.68, 0, subCanvas.height);
           grad.addColorStop(0, 'rgba(0,0,0,0)');
           grad.addColorStop(1, 'rgba(0,0,0,0.92)');
@@ -977,8 +1048,11 @@ const ENGINE_JS = `
           subCtx.fillStyle = '#fde047';
           wrapLines(subCtx, lineText, subCanvas.width / 2, subCanvas.height * 0.83, subCanvas.width * 0.86, fs + 9);
 
-          recCtx.drawImage(glCanvas, 0, 0, recCanvas.width, recCanvas.height);
-          recCtx.drawImage(subCanvas, 0, 0, recCanvas.width, recCanvas.height);
+          if (studioMode === 'storybook') {
+            recCtx.drawImage(subCanvas, 0, 0, recCanvas.width, recCanvas.height);
+          } else {
+            recCtx.drawImage(subCanvas, 0, 0, recCanvas.width, recCanvas.height);
+          }
 
           await new Promise(function(res) { setTimeout(res, 40); });
         }
