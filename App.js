@@ -1,7 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { StyleSheet, SafeAreaView, StatusBar, Platform, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 
@@ -104,6 +104,8 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
   function analyzeEnglishStoneAgeLine(text) {
     var t = " " + text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ") + " ";
 
+    var hasWildfire = /(wildfire|burning in the misty jungle|forest fire|animals run away)/.test(t);
+    var hasBranchFire = /(wooden branch|burning branch|holding a dry wooden)/.test(t);
     var hasSharpen = /(sharpen|sharpening|crafting spear|making spear|stone tool|grinding)/.test(t);
     var hasStealthHide = /(hiding|hide|behind rock|behind rocks|sneak|sneaking|signaling|ambush|crouch)/.test(t);
     var hasThrowAttack = /(throw|throwing|hurling|intense action|attack|charging)/.test(t);
@@ -137,7 +139,9 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     var isNight = /(night|midnight|moon|shadow|ghost|spirit|scary|horror)/.test(t) || isRedMoon || isStarry;
 
     var sceneType = 'cave_tribe';
-    if (hasSharpen) sceneType = 'sharpen_spear';
+    if (hasWildfire) sceneType = 'wildfire_escape';
+    else if (hasBranchFire) sceneType = 'branch_torch_walk';
+    else if (hasSharpen) sceneType = 'sharpen_spear';
     else if (hasStealthHide) sceneType = 'stealth_hide';
     else if (hasThrowAttack) sceneType = 'throw_attack';
     else if (hasCarryFood) sceneType = 'carry_food';
@@ -864,7 +868,27 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     }
 
     // Scene-Specific Composition (Matches Every Story Beat!)
-    if (sc.sceneType === 'cave_winter_sit') {
+    if (sc.sceneType === 'wildfire_escape') {
+      // Blazing Jungle Wildfire + Scared Running Animals!
+      for (var wf = 0; wf < 5; wf++) {
+        var wfx = w * (0.14 + wf * 0.18), wfy = h * 0.60;
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(wfx - 28, wfy);
+        ctx.quadraticCurveTo(wfx, wfy - 95 - Math.sin(f * 0.45 + wf) * 18, wfx + 28, wfy);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(wfx - 14, wfy);
+        ctx.quadraticCurveTo(wfx, wfy - 55 - Math.cos(f * 0.45 + wf) * 12, wfx + 14, wfy);
+        ctx.fill();
+      }
+      drawDetailedAnimal(ctx, 'tiger', w * 0.30 + p * 60, h * 0.64, f, 0.95);
+      drawDetailedAnimal(ctx, 'mammoth', w * 0.68 + p * 50, h * 0.62, f, 0.95);
+    } else if (sc.sceneType === 'branch_torch_walk') {
+      // Hunter Walking Slowly Holding Glowing Burning Wooden Branch
+      drawPixar3DCaveman(ctx, w * 0.35 + p * 40, h * 0.55, 'tall', f, 'torch', 'walk', 'surprised', 'right');
+    } else if (sc.sceneType === 'cave_winter_sit') {
       // Large Dark Cave Arch + Shivering Hungry Tribe Sitting Inside!
       ctx.fillStyle = '#292524';
       ctx.beginPath();
