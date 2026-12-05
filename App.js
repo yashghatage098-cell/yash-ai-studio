@@ -735,106 +735,16 @@ const ENGINE_JS = `
       var studioMode = document.getElementById('studioModeSelect').value;
 
       function buildScenePrompt(lineTxt, scInfo) {
-        var cleanAction = lineTxt.slice(0, 120);
-        var moodTag = scInfo.isNight ? "dark moonlit night, glowing full moon, campfire, mysterious shadows" : "warm golden lighting, rich Indian storybook illustration";
         var worldTag = {
-          fort: "ancient Indian royal palace courtyard, warm oil lamps, ornate arches",
-          forest: "deep mystical Indian forest, twisted banyan trees, full moon in sky",
-          room: "traditional Indian wooden house room, warm lantern light",
-          temple: "ancient carved stone Indian temple, glowing diyas",
-          graveyard: "eerie midnight forest path, fog, glowing campfire, full moon",
-          city: "vibrant Indian town street, dramatic lighting",
-          water: "serene river bank at twilight, glowing reflections",
-          road_bike: "scenic highway at dusk, dramatic motion",
-          road_car: "dramatic city road, cinematic headlights"
-        }[scInfo.world] || "classic Indian folklore village, dramatic atmospheric art";
-        var charTag = scInfo.hasGhost ? "Indian king carrying mysterious spirit on shoulder, dramatic folklore art"
-                    : (scInfo.heroRole === 'king' ? "bearded Indian king in royal blue kurta and turban" : "expressive Indian character in traditional attire");
-        return encodeURIComponent("2D hand-drawn Indian folklore animation frame in the exact style of oddlittleepics and Amar Chitra Katha, thick bold black ink outlines, flat cel-shaded colors, expressive Indian cartoon character, " + worldTag + ", " + charTag + ", " + moodTag + ", scene context: " + cleanAction + ", no text, no watermark");
-      }
-
-      window.__artCallbacks = {};
-      window.__onArtReady = function(reqId, dataUrl) {
-        if (window.__artCallbacks[reqId]) {
-          window.__artCallbacks[reqId](dataUrl);
-          delete window.__artCallbacks[reqId];
-        }
-      };
-
-      function loadStoryArt(promptEncoded, w, h) {
-        return new Promise(function(resolve) {
-          var reqId = 'art_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
-          var done = false;
-          window.__artCallbacks[reqId] = function(dataUrl) {
-            if (done) return;
-            if (!dataUrl) { done = true; resolve(null); return; }
-            var img = new Image();
-            img.onload = function() { if (!done) { done = true; resolve(img); } };
-            img.onerror = function() { if (!done) { done = true; resolve(null); } };
-            img.src = dataUrl;
-          };
-          var url = "https://image.pollinations.ai/prompt/" + promptEncoded + "?width=" + w + "&height=" + h + "&model=flux&nologo=true&seed=" + Math.floor(Math.random() * 99999);
-          if (window.ReactNativeWebView) {
-            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'FETCH_ART', reqId: reqId, url: url }));
-          }
-          setTimeout(function() { if (!done) { done = true; resolve(null); } }, 14000);
-        });
-      }
-
-      function drawFallbackStoryArt(ctx, w, h, scInfo, p) {
-        var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-        if (scInfo.isNight) {
-          bgGrad.addColorStop(0, '#090d16');
-          bgGrad.addColorStop(0.6, '#1e293b');
-          bgGrad.addColorStop(1, '#0f172a');
-        } else {
-          bgGrad.addColorStop(0, '#fef3c7');
-          bgGrad.addColorStop(0.6, '#fde68a');
-          bgGrad.addColorStop(1, '#d97706');
-        }
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Full Moon or Sun with soft halo
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(w * 0.68, h * 0.24, w * 0.16, 0, Math.PI * 2);
-        ctx.fillStyle = scInfo.isNight ? 'rgba(241, 245, 249, 0.85)' : 'rgba(245, 158, 11, 0.65)';
-        ctx.fill();
-        ctx.restore();
-
-        // Hand-drawn style archway / tree silhouettes with bold ink outlines
-        ctx.strokeStyle = '#090d16';
-        ctx.lineWidth = 5;
-        ctx.fillStyle = scInfo.isNight ? '#111827' : '#92400e';
-        ctx.beginPath();
-        ctx.moveTo(0, h * 0.72);
-        ctx.quadraticCurveTo(w * 0.5, h * 0.64 - p * 12, w, h * 0.72);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      var studioMode = document.getElementById('studioModeSelect').value;
-
-      function buildScenePrompt(lineTxt, scInfo) {
-        var moodTag = scInfo.isNight ? "dark moonlit night, glowing full moon, campfire, mysterious shadows" : "warm golden lighting, rich Indian storybook illustration";
-        var worldTag = {
-          fort: "ancient Indian royal palace courtyard, warm oil lamps, ornate arches",
-          forest: "deep mystical Indian forest, twisted banyan trees, full moon in sky",
-          room: "traditional Indian wooden house room, warm lantern light",
-          temple: "ancient carved stone Indian temple, glowing diyas",
-          graveyard: "eerie midnight forest path, fog, glowing campfire, full moon",
-          city: "vibrant Indian town street, dramatic lighting",
-          water: "serene river bank at twilight, glowing reflections",
-          road_bike: "scenic highway at dusk, dramatic motion",
-          road_car: "dramatic city road, cinematic headlights"
-        }[scInfo.world] || "classic Indian folklore village, dramatic atmospheric art";
-        var charTag = scInfo.hasGhost ? "Indian king carrying mysterious spirit on shoulder, dramatic folklore art"
-                    : (scInfo.heroRole === 'king' ? "bearded Indian king in royal blue kurta and turban" : "expressive Indian character in traditional attire");
-        return encodeURIComponent("2D hand-drawn Indian folklore animation frame in the exact style of oddlittleepics and Amar Chitra Katha, thick bold black ink outlines, flat cel-shaded colors, expressive Indian cartoon character, " + worldTag + ", " + charTag + ", " + moodTag + ", scene context: " + cleanAction + ", no text, no watermark");
+          fort: "ancient Indian palace courtyard with oil lamps",
+          forest: "mystical Indian forest at night with full moon",
+          room: "traditional Indian wooden room with lantern",
+          temple: "ancient Indian stone temple with glowing diyas",
+          graveyard: "midnight forest path with glowing campfire and full moon",
+          road_bike: "Indian highway road with trees and mountains",
+          road_car: "city street with headlights and buildings"
+        }[scInfo.world] || "classic Indian folklore village illustration";
+        return encodeURIComponent("2D hand-drawn Indian folklore storybook illustration, bold black ink outlines, flat cel-shaded colors, " + worldTag + ", no text");
       }
 
       function loadStoryArt(promptEncoded, w, h) {
@@ -845,44 +755,245 @@ const ENGINE_JS = `
           img.onload = function() { if (!done) { done = true; resolve(img); } };
           img.onerror = function() { if (!done) { done = true; resolve(null); } };
           img.src = "https://image.pollinations.ai/prompt/" + promptEncoded + "?width=" + w + "&height=" + h + "&nologo=true&seed=" + Math.floor(Math.random() * 99999);
-          setTimeout(function() { if (!done) { done = true; resolve(null); } }, 8500);
+          // Fast 2.5s timeout so app NEVER freezes waiting for external server!
+          setTimeout(function() { if (!done) { done = true; resolve(null); } }, 2500);
         });
       }
 
+      // Rich Hand-Drawn 2D Indian Folklore Illustration Engine (oddlittleepics / Amar Chitra Katha Ink Style)
       function drawFallbackStoryArt(ctx, w, h, scInfo, p) {
+        ctx.save();
+        var zoom = 1.0 + p * 0.08;
+        ctx.translate(w / 2, h / 2);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-w / 2, -h / 2);
+
+        // 1. Atmospheric Sky / Interior Wall
         var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-        if (scInfo.isNight) {
+        if (scInfo.world === 'room') {
+          bgGrad.addColorStop(0, '#e7d5b8');
+          bgGrad.addColorStop(1, '#c8ad7f');
+        } else if (scInfo.isNight) {
           bgGrad.addColorStop(0, '#090d16');
-          bgGrad.addColorStop(0.6, '#1e293b');
+          bgGrad.addColorStop(0.55, '#1e293b');
           bgGrad.addColorStop(1, '#0f172a');
         } else {
-          bgGrad.addColorStop(0, '#fef3c7');
-          bgGrad.addColorStop(0.6, '#fde68a');
-          bgGrad.addColorStop(1, '#d97706');
+          bgGrad.addColorStop(0, '#fde68a');
+          bgGrad.addColorStop(0.6, '#fcd34d');
+          bgGrad.addColorStop(1, '#f59e0b');
         }
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, w, h);
 
-        // Full Moon or Sun with soft halo
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(w * 0.68, h * 0.24, w * 0.16, 0, Math.PI * 2);
-        ctx.fillStyle = scInfo.isNight ? 'rgba(241, 245, 249, 0.85)' : 'rgba(245, 158, 11, 0.65)';
-        ctx.fill();
-        ctx.restore();
-
-        // Hand-drawn style archway / tree silhouettes with bold ink outlines
         ctx.strokeStyle = '#090d16';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // 2. Background Scenery (Room Arches & Diya Lamps OR Moonlit Forest / Hills)
+        if (scInfo.world === 'room' || scInfo.world === 'fort' || scInfo.world === 'temple') {
+          // Red top arch beam
+          ctx.fillStyle = '#b91c1c';
+          ctx.lineWidth = 5;
+          ctx.fillRect(-10, h * 0.06, w + 20, h * 0.045);
+          ctx.strokeRect(-10, h * 0.06, w + 20, h * 0.045);
+
+          // Twin Arched Windows
+          [w * 0.16, w * 0.84].forEach(function(wx) {
+            ctx.fillStyle = scInfo.isNight ? '#1e293b' : '#92400e';
+            ctx.beginPath();
+            ctx.arc(wx, h * 0.36, w * 0.14, Math.PI, 0);
+            ctx.lineTo(wx + w * 0.14, h * 0.56);
+            ctx.lineTo(wx - w * 0.14, h * 0.56);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          // Center Wooden Door / Frame
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(w * 0.36, h * 0.25, w * 0.28, h * 0.34);
+          ctx.strokeRect(w * 0.36, h * 0.25, w * 0.28, h * 0.34);
+
+          // Glowing Traditional Oil Lamps (Samai / Diya) on both sides
+          [w * 0.09, w * 0.91].forEach(function(lx) {
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(lx - 4, h * 0.45, 8, h * 0.11);
+            ctx.strokeRect(lx - 4, h * 0.45, 8, h * 0.11);
+            ctx.beginPath();
+            ctx.moveTo(lx - 16, h * 0.45);
+            ctx.lineTo(lx + 16, h * 0.45);
+            ctx.lineTo(lx, h * 0.49);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Flame
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(lx, h * 0.42 - Math.sin(p * 20) * 2, 7, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+        } else {
+          // Big Glowing Full Moon or Sun
+          ctx.fillStyle = scInfo.isNight ? '#e2e8f0' : '#fef3c7';
+          ctx.beginPath();
+          ctx.arc(w * 0.72, h * 0.22, w * 0.17, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          // Stylized Silhouette Trees with Ink Outlines
+          [w * 0.14, w * 0.86].forEach(function(tx) {
+            ctx.fillStyle = scInfo.isNight ? '#0f172a' : '#14532d';
+            ctx.fillRect(tx - 12, h * 0.22, 24, h * 0.46);
+            ctx.strokeRect(tx - 12, h * 0.22, 24, h * 0.46);
+            for (var b = 0; b < 4; b++) {
+              ctx.beginPath();
+              ctx.arc(tx + (b % 2 === 0 ? -24 : 24), h * (0.2 + b * 0.05), 34, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          });
+        }
+
+        // 3. Ground / Road
+        ctx.fillStyle = (scInfo.world === 'road_bike' || scInfo.world === 'road_car') ? '#334155' : (scInfo.world === 'room' ? '#b08968' : (scInfo.isNight ? '#1e293b' : '#15803d'));
         ctx.lineWidth = 5;
-        ctx.fillStyle = scInfo.isNight ? '#111827' : '#92400e';
+        ctx.fillRect(-10, h * 0.62, w + 20, h * 0.4);
+        ctx.strokeRect(-10, h * 0.62, w + 20, h * 0.4);
+
+        // 4. Hand-Drawn Illustrated Hero / King / Rider in Center
+        var cx = w * 0.5;
+        var cy = h * 0.56 + Math.sin(p * 16) * 4;
+        ctx.lineWidth = 4.5;
+
+        // Legs & Dhoti / Pants
+        ctx.fillStyle = scInfo.heroRole === 'king' ? '#f8fafc' : '#1e293b';
+        ctx.fillRect(cx - 26, cy + 36, 20, 56);
+        ctx.strokeRect(cx - 26, cy + 36, 20, 56);
+        ctx.fillRect(cx + 6, cy + 36, 20, 56);
+        ctx.strokeRect(cx + 6, cy + 36, 20, 56);
+
+        // Royal Kurta / Shirt
+        ctx.fillStyle = scInfo.heroRole === 'king' ? '#1e3a8a' : '#2563eb';
         ctx.beginPath();
-        ctx.moveTo(0, h * 0.72);
-        ctx.quadraticCurveTo(w * 0.5, h * 0.64 - p * 12, w, h * 0.72);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
+        ctx.roundRect ? ctx.roundRect(cx - 38, cy - 34, 76, 76, 14) : ctx.fillRect(cx - 38, cy - 34, 76, 76);
         ctx.fill();
         ctx.stroke();
+
+        // Gold Sash / Belt
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 32, cy - 28);
+        ctx.lineTo(cx + 32, cy + 32);
+        ctx.stroke();
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 4.5;
+
+        // Expressive Arms
+        ctx.fillStyle = '#e0a978';
+        ctx.beginPath();
+        ctx.arc(cx - 46, cy + 4, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + 46, cy + 4, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Character Head, Hair, Turban/Tilak, Mustache & Eyes
+        ctx.fillStyle = '#e0a978';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 64, 32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hair / Royal Turban
+        ctx.fillStyle = scInfo.heroRole === 'king' ? '#1d4ed8' : '#090d16';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 72, 33, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        // Tilak on forehead
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 72, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Expressive Cartoon Eyes & Brows
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx - 11, cy - 62, 6, 0, Math.PI * 2);
+        ctx.arc(cx + 11, cy - 62, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.arc(cx - 11, cy - 62, 2.8, 0, Math.PI * 2);
+        ctx.arc(cx + 11, cy - 62, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Handlebar Mustache & Smile
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, cy - 48);
+        ctx.quadraticCurveTo(cx, cy - 54, cx + 16, cy - 48);
+        ctx.stroke();
+
+        // 5. Scene-Specific Props (Bike, Dog, Ghost/Vetal, or Campfire!)
+        if (scInfo.world === 'road_bike') {
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(cx - 55, cy + 52, 110, 26);
+          ctx.strokeRect(cx - 55, cy + 52, 110, 26);
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath();
+          ctx.arc(cx - 42, cy + 84, 22, 0, Math.PI * 2);
+          ctx.arc(cx + 42, cy + 84, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        if (scInfo.animalType) {
+          var dx = w * 0.22 + Math.sin(p * 12) * 14;
+          var dy = h * 0.66;
+          ctx.fillStyle = scInfo.animalType === 'tiger' ? '#ea580c' : '#334155';
+          ctx.fillRect(dx - 28, dy - 18, 56, 30);
+          ctx.strokeRect(dx - 28, dy - 18, 56, 30);
+          ctx.beginPath();
+          ctx.arc(dx + 28, dy - 18, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(dx + 34, dy - 21, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (scInfo.hasGhost) {
+          var gx = w * 0.78;
+          var gy = h * 0.44 + Math.sin(p * 14) * 10;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(gx - 9, gy - 4, 4.5, 0, Math.PI * 2);
+          ctx.arc(gx + 9, gy - 4, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (scInfo.isNight || scInfo.hasFire) {
+          var fx = w * 0.84, fy = h * 0.72;
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(fx - 18, fy);
+          ctx.quadraticCurveTo(fx, fy - 42 - Math.sin(p * 24) * 8, fx + 18, fy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
       }
 
       var fps = 24;
