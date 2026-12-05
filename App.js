@@ -49,8 +49,8 @@ const HTML_PAGE = `<!DOCTYPE html>
     <div style="margin-top: 10px;">
       <label>🎨 व्हिडिओ स्टाईल मोड निवडा:</label>
       <select id="studioModeSelect">
-        <option value="3d_toon" selected>🎬 3D Toon Cinema (3D बॅकग्राउंड + 3D कॅरेक्टर मोशन + परफेक्ट कॅमेरा)</option>
-        <option value="storybook">✨ 2D Folklore Storybook Art</option>
+        <option value="storybook" selected>✨ 2D Folklore Storybook Art (Pro Ink + Motion)</option>
+        <option value="3d_toon">🎬 3D Toon Cinema</option>
       </select>
     </div>
 
@@ -381,26 +381,27 @@ const ENGINE_JS = `
     return g;
   }
 
-  // 3. Hand-Drawn 2D Indian Folklore Illustration Engine (oddlittleepics Style - Instant 0s Render!)
+  // 3. Pro Hand-Drawn 2D Indian Folklore Illustration Engine (oddlittleepics Style)
   function drawFolkloreIllustration(ctx, w, h, scInfo, p, shot) {
     ctx.save();
     var zoom = 1.0 + (shot === 0 ? p * 0.1 : (shot === 1 ? (1 - p) * 0.1 : 0.06));
-    var panX = shot === 1 ? (p - 0.5) * 24 : (shot === 2 ? (0.5 - p) * 24 : 0);
+    var panX = shot === 1 ? (p - 0.5) * 22 : (shot === 2 ? (0.5 - p) * 22 : 0);
     ctx.translate(w / 2 + panX, h / 2);
     ctx.scale(zoom, zoom);
     ctx.translate(-w / 2, -h / 2);
 
+    // 1. Rich Sky / Wall Gradient
     var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
     if (scInfo.world === 'room' || scInfo.world === 'fort' || scInfo.world === 'temple') {
-      bgGrad.addColorStop(0, '#ead8b8');
-      bgGrad.addColorStop(1, '#c8ad7f');
+      bgGrad.addColorStop(0, '#ebd5b3');
+      bgGrad.addColorStop(1, '#c5a472');
     } else if (scInfo.isNight) {
-      bgGrad.addColorStop(0, '#090d16');
-      bgGrad.addColorStop(0.55, '#1e293b');
-      bgGrad.addColorStop(1, '#0f172a');
+      bgGrad.addColorStop(0, '#070b14');
+      bgGrad.addColorStop(0.55, '#172033');
+      bgGrad.addColorStop(1, '#0b1120');
     } else {
-      bgGrad.addColorStop(0, '#fef3c7');
-      bgGrad.addColorStop(0.6, '#fcd34d');
+      bgGrad.addColorStop(0, '#fde68a');
+      bgGrad.addColorStop(0.55, '#fcd34d');
       bgGrad.addColorStop(1, '#f59e0b');
     }
     ctx.fillStyle = bgGrad;
@@ -410,189 +411,436 @@ const ENGINE_JS = `
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    // 2. Background Scenery
     if (scInfo.world === 'room' || scInfo.world === 'fort' || scInfo.world === 'temple') {
       ctx.fillStyle = '#b91c1c';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4.5;
       ctx.fillRect(-20, h * 0.05, w + 40, h * 0.045);
       ctx.strokeRect(-20, h * 0.05, w + 40, h * 0.045);
 
-      [w * 0.16, w * 0.84].forEach(function(wx) {
+      [w * 0.17, w * 0.83].forEach(function(wx) {
         ctx.fillStyle = scInfo.isNight ? '#1e293b' : '#92400e';
         ctx.beginPath();
         ctx.arc(wx, h * 0.36, w * 0.14, Math.PI, 0);
-        ctx.lineTo(wx + w * 0.14, h * 0.56);
-        ctx.lineTo(wx - w * 0.14, h * 0.56);
+        ctx.lineTo(wx + w * 0.14, h * 0.58);
+        ctx.lineTo(wx - w * 0.14, h * 0.58);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       });
 
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(w * 0.36, h * 0.25, w * 0.28, h * 0.34);
-      ctx.strokeRect(w * 0.36, h * 0.25, w * 0.28, h * 0.34);
+      ctx.fillRect(w * 0.36, h * 0.24, w * 0.28, h * 0.36);
+      ctx.strokeRect(w * 0.36, h * 0.24, w * 0.28, h * 0.36);
 
+      // Traditional Samai / Diya Lamps
       [w * 0.09, w * 0.91].forEach(function(lx) {
         ctx.fillStyle = '#d97706';
-        ctx.fillRect(lx - 4, h * 0.45, 8, h * 0.11);
-        ctx.strokeRect(lx - 4, h * 0.45, 8, h * 0.11);
+        ctx.fillRect(lx - 4, h * 0.46, 8, h * 0.12);
+        ctx.strokeRect(lx - 4, h * 0.46, 8, h * 0.12);
         ctx.beginPath();
-        ctx.moveTo(lx - 16, h * 0.45);
-        ctx.lineTo(lx + 16, h * 0.45);
-        ctx.lineTo(lx, h * 0.49);
+        ctx.moveTo(lx - 15, h * 0.46);
+        ctx.lineTo(lx + 15, h * 0.46);
+        ctx.lineTo(lx, h * 0.50);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.ellipse(lx, h * 0.42 - Math.sin(p * 20) * 2, 7, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(lx, h * 0.43 - Math.sin(p * 24) * 2, 6, 13, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       });
     } else {
-      ctx.fillStyle = scInfo.isNight ? '#e2e8f0' : '#fef3c7';
+      // Distant Mountain Silhouettes
+      ctx.fillStyle = scInfo.isNight ? '#111827' : '#d97706';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(w * 0.72, h * 0.21, w * 0.17, 0, Math.PI * 2);
+      ctx.moveTo(-20, h * 0.62);
+      ctx.lineTo(w * 0.25, h * 0.38);
+      ctx.lineTo(w * 0.52, h * 0.55);
+      ctx.lineTo(w * 0.78, h * 0.35);
+      ctx.lineTo(w + 20, h * 0.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing Full Moon / Sun with Halo
+      ctx.fillStyle = scInfo.isNight ? 'rgba(241,245,249,0.14)' : 'rgba(254,243,199,0.35)';
+      ctx.beginPath();
+      ctx.arc(w * 0.72, h * 0.20, w * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = scInfo.isNight ? '#f1f5f9' : '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(w * 0.72, h * 0.20, w * 0.15, 0, Math.PI * 2);
       ctx.fill();
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      [w * 0.14, w * 0.86].forEach(function(tx) {
-        ctx.fillStyle = scInfo.isNight ? '#0f172a' : '#14532d';
-        ctx.fillRect(tx - 12, h * 0.22, 24, h * 0.46);
-        ctx.strokeRect(tx - 12, h * 0.22, 24, h * 0.46);
-        for (var b = 0; b < 4; b++) {
-          ctx.beginPath();
-          ctx.arc(tx + (b % 2 === 0 ? -24 : 24), h * (0.2 + b * 0.05), 34, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
+      // Organic Folklore Trees with Branches & Leaf Canopies
+      [w * 0.13, w * 0.87].forEach(function(tx) {
+        ctx.fillStyle = '#451a03';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(tx - 14, h * 0.62);
+        ctx.lineTo(tx - 8, h * 0.28);
+        ctx.lineTo(tx + 8, h * 0.28);
+        ctx.lineTo(tx + 14, h * 0.62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Organic scalloped foliage cloud instead of stacked circles
+        ctx.fillStyle = scInfo.isNight ? '#064e3b' : '#15803d';
+        ctx.beginPath();
+        ctx.arc(tx, h * 0.24, 42, 0, Math.PI * 2);
+        ctx.arc(tx - 26, h * 0.30, 32, 0, Math.PI * 2);
+        ctx.arc(tx + 26, h * 0.30, 32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       });
+
+      // Glowing Fireflies at Night
+      if (scInfo.isNight) {
+        ctx.fillStyle = '#fde047';
+        for (var ff = 0; ff < 7; ff++) {
+          var fxPos = w * (0.15 + ff * 0.12) + Math.sin(p * 10 + ff) * 12;
+          var fyPos = h * (0.35 + (ff % 3) * 0.08) + Math.cos(p * 12 + ff) * 10;
+          ctx.beginPath();
+          ctx.arc(fxPos, fyPos, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
 
-    // Ground / Road
-    ctx.fillStyle = (scInfo.world === 'road_bike' || scInfo.world === 'road_car') ? '#334155' : (scInfo.world === 'room' ? '#b08968' : (scInfo.isNight ? '#1e293b' : '#15803d'));
-    ctx.lineWidth = 5;
+    // 3. Ground / Moving Highway Road
+    ctx.fillStyle = (scInfo.world === 'road_bike' || scInfo.world === 'road_car') ? '#1e293b' : (scInfo.world === 'room' ? '#b08968' : (scInfo.isNight ? '#0f172a' : '#166534'));
+    ctx.lineWidth = 4.5;
     ctx.fillRect(-30, h * 0.62, w + 60, h * 0.42);
     ctx.strokeRect(-30, h * 0.62, w + 60, h * 0.42);
 
-    // Main Hand-Drawn Indian Character
-    var cx = w * 0.5;
-    var cy = h * 0.55 + Math.sin(p * 16) * 4;
-    ctx.lineWidth = 4.5;
+    if (scInfo.world === 'road_bike' || scInfo.world === 'road_car') {
+      ctx.fillStyle = '#f8fafc';
+      var dashOffset = (p * 180) % 45;
+      for (var d = 0; d < 5; d++) {
+        ctx.fillRect(w * 0.5 - 4, h * 0.64 + d * 45 + dashOffset - 45, 8, 22);
+      }
+    }
 
-    ctx.fillStyle = scInfo.heroRole === 'king' ? '#f8fafc' : '#1e293b';
-    ctx.fillRect(cx - 26, cy + 36, 20, 56);
-    ctx.strokeRect(cx - 26, cy + 36, 20, 56);
-    ctx.fillRect(cx + 6, cy + 36, 20, 56);
-    ctx.strokeRect(cx + 6, cy + 36, 20, 56);
+    // Helper: Draw Detailed Hand-Drawn Indian Character
+    function drawCharacter2D(cx, cy, role, walkPhase, isTalking) {
+      ctx.save();
+      ctx.lineWidth = 4;
+      var isFem = role === 'female';
+      var isKing = role === 'king';
+      var skinCol = isFem ? '#f3c69f' : '#e0a978';
+      var kurtaCol = isKing ? '#1e3a8a' : (isFem ? '#be185d' : (role === 'villain' ? '#18181b' : '#1d4ed8'));
+      var legSwing = Math.sin(walkPhase) * 8;
 
-    ctx.fillStyle = scInfo.heroRole === 'king' ? '#1e3a8a' : '#2563eb';
-    ctx.fillRect(cx - 38, cy - 34, 76, 76);
-    ctx.strokeRect(cx - 38, cy - 34, 76, 76);
+      // Legs + Kolhapuri Footwear
+      ctx.fillStyle = isKing ? '#f8fafc' : (isFem ? '#581c87' : '#0f172a');
+      ctx.fillRect(cx - 22, cy + 34 + legSwing, 17, 54);
+      ctx.strokeRect(cx - 22, cy + 34 + legSwing, 17, 54);
+      ctx.fillRect(cx + 5, cy + 34 - legSwing, 17, 54);
+      ctx.strokeRect(cx + 5, cy + 34 - legSwing, 17, 54);
 
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(cx - 32, cy - 28);
-    ctx.lineTo(cx + 32, cy + 32);
-    ctx.stroke();
-    ctx.strokeStyle = '#090d16';
-    ctx.lineWidth = 4.5;
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.ellipse(cx - 14, cy + 90 + legSwing, 13, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 14, cy + 90 - legSwing, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = '#e0a978';
-    ctx.beginPath();
-    ctx.arc(cx - 46, cy + 4, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx + 46, cy + 4, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+      // Tailored Kurta / Tunic with Rounded Shoulders
+      ctx.fillStyle = kurtaCol;
+      ctx.beginPath();
+      ctx.moveTo(cx - 32, cy - 32);
+      ctx.lineTo(cx + 32, cy - 32);
+      ctx.lineTo(cx + (isFem ? 44 : 36), cy + 42);
+      ctx.lineTo(cx - (isFem ? 44 : 36), cy + 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = '#e0a978';
-    ctx.beginPath();
-    ctx.arc(cx, cy - 64, 32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+      // Kurta Neck Collar & Gold Royal Sash
+      ctx.fillStyle = skinCol;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 32, 12, 0, Math.PI);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = scInfo.heroRole === 'king' ? '#1d4ed8' : '#090d16';
-    ctx.beginPath();
-    ctx.arc(cx, cy - 72, 33, Math.PI, 0);
-    ctx.fill();
-    ctx.stroke();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 28);
+      ctx.lineTo(cx + 30, cy + 36);
+      ctx.stroke();
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 4;
 
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.arc(cx, cy - 72, 4, 0, Math.PI * 2);
-    ctx.fill();
+      // Full Articulated Sleeves + Hands
+      var armSwing = Math.cos(walkPhase) * 10;
+      ctx.strokeStyle = kurtaCol;
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(cx - 34, cy - 22);
+      ctx.quadraticCurveTo(cx - 52, cy + 4, cx - 42, cy + 24 + armSwing);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 34, cy - 22);
+      ctx.quadraticCurveTo(cx + 52, cy + 4, cx + 42, cy + 24 - armSwing);
+      ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(cx - 11, cy - 62, 6, 0, Math.PI * 2);
-    ctx.arc(cx + 11, cy - 62, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#090d16';
-    ctx.beginPath();
-    ctx.arc(cx - 11, cy - 62, 2.8, 0, Math.PI * 2);
-    ctx.arc(cx + 11, cy - 62, 2.8, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = skinCol;
+      ctx.beginPath();
+      ctx.arc(cx - 42, cy + 26 + armSwing, 9, 0, Math.PI * 2);
+      ctx.arc(cx + 42, cy + 26 - armSwing, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(cx - 16, cy - 48);
-    ctx.quadraticCurveTo(cx, cy - 54, cx + 16, cy - 48);
-    ctx.stroke();
+      // Ears & Head
+      ctx.fillStyle = skinCol;
+      ctx.beginPath();
+      ctx.arc(cx - 31, cy - 64, 7, 0, Math.PI * 2);
+      ctx.arc(cx + 31, cy - 64, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    if (scInfo.world === 'road_bike') {
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(cx - 55, cy + 52, 110, 26);
-      ctx.strokeRect(cx - 55, cy + 52, 110, 26);
+      ctx.beginPath();
+      ctx.arc(cx, cy - 66, 31, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Hair / Turban / Braid
+      ctx.fillStyle = isKing ? '#1d4ed8' : '#090d16';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 73, 32, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.fill();
+      ctx.stroke();
+
+      if (isKing) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(cx - 24, cy - 92);
+        ctx.lineTo(cx, cy - 114);
+        ctx.lineTo(cx + 24, cy - 92);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (isFem) {
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.arc(cx + 28, cy - 48, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Red Tilak / Bindi
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 76, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive Eyes + Eyebrows + Nose
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cx - 11, cy - 64, 6.5, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 11, cy - 64, 6.5, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.fillStyle = '#090d16';
       ctx.beginPath();
-      ctx.arc(cx - 42, cy + 84, 22, 0, Math.PI * 2);
-      ctx.arc(cx + 42, cy + 84, 22, 0, Math.PI * 2);
+      ctx.arc(cx - 11, cy - 64, 2.8, 0, Math.PI * 2);
+      ctx.arc(cx + 11, cy - 64, 2.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-    }
-    if (scInfo.animalType) {
-      var dx = w * 0.22 + Math.sin(p * 12) * 14;
-      var dy = h * 0.66;
-      ctx.fillStyle = scInfo.animalType === 'tiger' ? '#ea580c' : '#334155';
-      ctx.fillRect(dx - 28, dy - 18, 56, 30);
-      ctx.strokeRect(dx - 28, dy - 18, 56, 30);
+
+      // Nose & Animated Talking Mouth
       ctx.beginPath();
-      ctx.arc(dx + 28, dy - 18, 16, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - 63);
+      ctx.lineTo(cx - 3, cy - 55);
+      ctx.lineTo(cx + 3, cy - 55);
+      ctx.stroke();
+
+      if (!isFem) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 15, cy - 50);
+        ctx.quadraticCurveTo(cx, cy - 55, cx + 15, cy - 50);
+        ctx.stroke();
+      }
+
+      var mouthOpen = isTalking ? Math.abs(Math.sin(p * 42)) * 5 : 1;
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 45, 7, 2 + mouthOpen, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // 4. Render Hero (and Second Character if present)
+    var heroX = scInfo.secondRole ? w * 0.36 : w * 0.5;
+    var heroY = scInfo.world === 'road_bike' ? h * 0.50 : h * 0.55 + Math.sin(p * 18) * 3;
+    drawCharacter2D(heroX, heroY, scInfo.heroRole, p * 20, true);
+
+    if (scInfo.secondRole) {
+      drawCharacter2D(w * 0.68, h * 0.55 + Math.cos(p * 18) * 3, scInfo.secondRole, p * 20 + 2, false);
+    }
+
+    // 5. Detailed Motorcycle with Headlight Beam, Handlebar & Spoke Wheels
+    if (scInfo.world === 'road_bike') {
+      ctx.save();
+      var bx = heroX, by = heroY + 48;
+      if (scInfo.isFallen) {
+        ctx.translate(bx, by + 20);
+        ctx.rotate(0.65);
+        ctx.translate(-bx, -(by + 20));
+      }
+      // Yellow Headlight Cone
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(bx + 48, by - 8);
+      ctx.lineTo(bx + 165, by - 38);
+      ctx.lineTo(bx + 165, by + 36);
+      ctx.closePath();
+      ctx.fill();
+
+      // Motorcycle Body, Fuel Tank, Handlebar & Exhaust
+      ctx.lineWidth = 4;
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(bx - 48, by - 6, 96, 26, 10) : ctx.fillRect(bx - 48, by - 6, 96, 26);
+      ctx.fill();
+      ctx.stroke();
+
+      // Chrome Handlebar & Headlight
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(bx + 32, by - 6);
+      ctx.lineTo(bx + 24, by - 26);
+      ctx.stroke();
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 4;
+
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.arc(dx + 34, dy - 21, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (scInfo.hasGhost) {
-      var gx = w * 0.78;
-      var gy = h * 0.44 + Math.sin(p * 14) * 10;
-      ctx.fillStyle = '#cbd5e1';
-      ctx.beginPath();
-      ctx.arc(gx, gy, 28, 0, Math.PI * 2);
+      ctx.arc(bx + 48, by - 6, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // Front & Rear Spoke Wheels
+      [bx - 38, bx + 38].forEach(function(wx) {
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.arc(wx, by + 26, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(wx, by + 26, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 6. Detailed Animated Dog / Tiger (4 Legs, Ears, Tail & Barking Jaw)
+    if (scInfo.animalType) {
+      var dx = w * 0.20 + Math.sin(p * 14) * 14;
+      var dy = h * 0.65;
+      var aCol = scInfo.animalType === 'tiger' ? '#ea580c' : '#334155';
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = aCol;
+
+      // Wagging Tail
+      ctx.beginPath();
+      ctx.moveTo(dx - 28, dy - 10);
+      ctx.quadraticCurveTo(dx - 44, dy - 26 + Math.sin(p * 30) * 8, dx - 38, dy - 34);
+      ctx.stroke();
+
+      // 4 Running Legs
+      var lOff = Math.sin(p * 28) * 6;
+      ctx.fillRect(dx - 22, dy + 10, 8, 22 + lOff);
+      ctx.strokeRect(dx - 22, dy + 10, 8, 22 + lOff);
+      ctx.fillRect(dx + 14, dy + 10, 8, 22 - lOff);
+      ctx.strokeRect(dx + 14, dy + 10, 8, 22 - lOff);
+
+      // Torso & Head with Pointed Ears
+      ctx.fillRect(dx - 28, dy - 14, 56, 26);
+      ctx.strokeRect(dx - 28, dy - 14, 56, 26);
+
+      ctx.beginPath();
+      ctx.arc(dx + 28, dy - 16, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pointed Ears
+      ctx.beginPath();
+      ctx.moveTo(dx + 18, dy - 28);
+      ctx.lineTo(dx + 22, dy - 42);
+      ctx.lineTo(dx + 28, dy - 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing Eye & Snout
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(dx + 34, dy - 19, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 7. Floating Vetal / Ghost Spirit
+    if (scInfo.hasGhost) {
+      var gx = w * 0.78;
+      var gy = h * 0.42 + Math.sin(p * 14) * 10;
+      ctx.lineWidth = 4;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(gx, gy, 28, Math.PI, 0);
+      ctx.lineTo(gx + 28, gy + 32);
+      ctx.lineTo(gx + 14, gy + 22);
+      ctx.lineTo(gx, gy + 34);
+      ctx.lineTo(gx - 14, gy + 22);
+      ctx.lineTo(gx - 28, gy + 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
       ctx.arc(gx - 9, gy - 4, 4.5, 0, Math.PI * 2);
       ctx.arc(gx + 9, gy - 4, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // 8. Flickering Campfire at Night
     if (scInfo.isNight || scInfo.hasFire) {
-      var fx = w * 0.84, fy = h * 0.72;
+      var fx = w * 0.85, fy = h * 0.74;
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(fx - 20, fy - 4, 40, 8);
+      ctx.strokeRect(fx - 20, fy - 4, 40, 8);
+
       ctx.fillStyle = '#f97316';
       ctx.beginPath();
-      ctx.moveTo(fx - 18, fy);
-      ctx.quadraticCurveTo(fx, fy - 42 - Math.sin(p * 24) * 8, fx + 18, fy);
+      ctx.moveTo(fx - 16, fy - 4);
+      ctx.quadraticCurveTo(fx, fy - 44 - Math.sin(p * 26) * 8, fx + 16, fy - 4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(fx - 8, fy - 4);
+      ctx.quadraticCurveTo(fx, fy - 28 - Math.cos(p * 26) * 6, fx + 8, fy - 4);
+      ctx.closePath();
+      ctx.fill();
     }
 
     ctx.restore();
