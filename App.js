@@ -184,6 +184,8 @@ const ENGINE_JS = `
       hasFog: /(fog|mist|smoke|धुके|धुकं|दाट धुके|कोहरा)/.test(t),
       hasWhiteSaree: /(white saree|saree|पांढऱ्या साडी|पांढरी साडी|साडीतील|सफेद साड़ी)/.test(t),
       isBackView: /(back|turned away|पाठमोरी|मागे वळून|पीठ)/.test(t),
+      hasCycle: /(cycle|bicycle|सायकल|सायकलवरून|सायकलीवर|साइकिल)/.test(t),
+      hasBall: /(ball|football|cricket|चेंडू|बॉल|गेंद)/.test(t),
       isSunset: /(evening|sunset|dusk|morning|sunrise|संध्याकाळ|सूर्यास्त|सकाळ|शाम|सुबह)/.test(t),
       hasGhost: /(ghost|demon|shadow|spirit|witch|vetal|भूत|भुताने|वेताळ|सावली|आत्मा|चुड़ैल)/.test(t),
       hasPolice: hasPolice,
@@ -771,12 +773,85 @@ const ENGINE_JS = `
       drawProCharacter(w * 0.66, h * 0.50 + Math.sin(p * 10) * 2, 'female', 0, false, true, scInfo.isBackView);
     } else {
       var heroX = scInfo.secondRole ? w * 0.35 : w * 0.5;
-      var heroY = scInfo.world === 'road_bike' ? h * 0.50 : h * 0.55 + Math.sin(p * 18) * 3;
+      var heroY = (scInfo.world === 'road_bike' || scInfo.hasCycle) ? h * 0.50 : h * 0.55 + Math.sin(p * 18) * 3;
       drawProCharacter(heroX, heroY, scInfo.heroRole, p * 20, true, false, false);
 
       if (scInfo.secondRole) {
         drawProCharacter(w * 0.68, h * 0.55 + Math.cos(p * 18) * 3, scInfo.secondRole, p * 20 + 2, false, scInfo.hasWhiteSaree, scInfo.isBackView);
       }
+    }
+
+    // 6B. Hand-Drawn Bicycle (सायकल) when story mentions cycle/सायकल!
+    if (scInfo.hasCycle) {
+      ctx.save();
+      var cxBike = scInfo.secondRole ? w * 0.35 : w * 0.5;
+      var cyBike = h * 0.50 + 50;
+      if (scInfo.isFallen) {
+        ctx.translate(cxBike, cyBike + 18);
+        ctx.rotate(0.65);
+        ctx.translate(-cxBike, -(cyBike + 18));
+      }
+
+      // Front & Rear Spoke Wheels with Rotating Spokes
+      [cxBike - 36, cxBike + 36].forEach(function(wx) {
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#090d16';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(wx, cyBike + 22, 20, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rotating Spokes
+        ctx.lineWidth = 1.8;
+        for (var sp = 0; sp < 4; sp++) {
+          var ang = p * 18 + (sp * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(wx - Math.cos(ang) * 19, cyBike + 22 - Math.sin(ang) * 19);
+          ctx.lineTo(wx + Math.cos(ang) * 19, cyBike + 22 + Math.sin(ang) * 19);
+          ctx.stroke();
+        }
+      });
+
+      // Triangle Bicycle Frame + Handlebar + Seat
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(cxBike - 36, cyBike + 22); // Rear axle
+      ctx.lineTo(cxBike - 4, cyBike + 22);  // Pedal crank
+      ctx.lineTo(cxBike + 24, cyBike - 2);  // Front fork top
+      ctx.lineTo(cxBike - 14, cyBike - 2);  // Seat post top
+      ctx.closePath();
+      ctx.stroke();
+
+      // Front Fork & Handlebar
+      ctx.beginPath();
+      ctx.moveTo(cxBike + 24, cyBike - 12);
+      ctx.lineTo(cxBike + 36, cyBike + 22);
+      ctx.moveTo(cxBike + 18, cyBike - 14);
+      ctx.lineTo(cxBike + 30, cyBike - 14);
+      ctx.stroke();
+
+      // Black Seat
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(cxBike - 22, cyBike - 8, 16, 6);
+      ctx.restore();
+    }
+
+    // 6C. Bouncing Colorful Ball (चेंडू) when story mentions ball/चेंडू!
+    if (scInfo.hasBall) {
+      var bxBall = w * 0.72;
+      var byBall = h * 0.68 - Math.abs(Math.sin(p * 16)) * 34;
+      ctx.lineWidth = 3;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(bxBall, byBall, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(bxBall - 4, byBall - 4, 4, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 7. Motorcycle with Headlight Cone
