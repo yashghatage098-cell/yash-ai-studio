@@ -41,10 +41,8 @@ const HTML_PAGE = `<!DOCTYPE html>
   <div class="card">
     <div style="background:#292524; border:1px solid #d97706; border-radius:10px; padding:10px; margin-bottom:10px;">
       <label style="color:#fbbf24;">✨ Quick Auto-Story (Enter ANY Topic in Marathi / Hindi / English):</label>
-      <div style="display:flex; gap:6px; margin-top:4px;">
-        <input id="topicInput" type="text" placeholder="e.g. लांडग्याची मैत्री / Ocean Voyage / T-Rex Fight..." style="flex:1; padding:9px; border-radius:8px; border:1px solid #57534e; background:#1c1917; color:#fff; font-size:13px;" />
-        <button id="autoStoryBtn" type="button" style="padding:9px 12px; border:none; border-radius:8px; background:#f59e0b; color:#000; font-weight:bold; font-size:12px;">🪄 Write & Go</button>
-      </div>
+      <input id="topicInput" type="text" placeholder="e.g. Stone age farming innovation / लांडग्याची मैत्री / Ocean Voyage..." style="width:100%; box-sizing:border-box; margin-top:6px; padding:11px; border-radius:8px; border:1px solid #57534e; background:#1c1917; color:#fff; font-size:13px;" />
+      <button id="autoStoryBtn" type="button" style="width:100%; margin-top:8px; padding:11px; border:none; border-radius:8px; background:#f59e0b; color:#000; font-weight:bold; font-size:14px; cursor:pointer;">🪄 Auto-Write Story & Generate Video</button>
       <details style="margin-top:6px;">
         <summary style="font-size:11px; color:#a8a29e;">🔑 Optional: Add Free Gemini API Key for Unlimited Cloud AI Stories</summary>
         <input id="apiKeyInput" type="password" placeholder="Paste AIzaSy... Gemini API Key here" style="width:100%; margin-top:5px; padding:7px; border-radius:6px; border:1px solid #44403c; background:#1c1917; color:#fff; font-size:11px;" />
@@ -1950,6 +1948,17 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
         "Ancient Stone Age artist painting colorful animals on the cave wall by warm torchlight.",
         "Happy tribe dancing and cheering around the blazing campfire under the starry night sky."
       ].join("\n");
+    } else if (/(farm|farming|crop|wheat|seed|harvest|agricult|शेती|पीक|धान्य)/.test(tp)) {
+      return [
+        "Ancient Stone Age tribe walking through a dry barren valley searching for wild food.",
+        "A prehistoric woman sitting near a sparkling river eating sweet berries and dropping tiny seeds on wet soil.",
+        "Dark rain clouds gathering over the green valley as heavy rain pours down on the muddy ground.",
+        "Early morning golden sunlight shining on tiny green wheat sprouts growing out of the wet earth.",
+        "Surprised Stone Age man and woman looking closely at the growing green plants with wonder.",
+        "Three prehistoric farmers using wooden digging sticks to plant more seeds in the fertile field.",
+        "Golden sunset over a lush field of tall ripe yellow wheat swaying gently in the warm breeze.",
+        "Happy Stone Age tribe harvesting golden wheat crops and celebrating with a grand feast around the campfire."
+      ].join("\n");
     } else {
       return [
         "Early morning golden sunrise in the ancient Stone Age valley as the tribe wakes up near a rocky cave.",
@@ -2001,10 +2010,17 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       generatedScript = buildOfflineTopicScript(topic);
     }
 
-    document.getElementById('storyInput').value = generatedScript;
+    var scriptBox = document.getElementById('storyInput') || document.getElementById('scriptInput') || document.querySelector('textarea');
+    if (scriptBox) {
+      scriptBox.value = generatedScript;
+      scriptBox.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     btn.disabled = false;
     setStatus('✅ Script Written! Starting 3D Video Render...');
-    startStoneAgeVideo();
+    setTimeout(function() {
+      var gBtn = document.getElementById('genBtn');
+      if (gBtn) gBtn.click();
+    }, 150);
   }
 
   document.getElementById('autoStoryBtn').addEventListener('click', autoWriteAndGenerate);
