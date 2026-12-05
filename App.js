@@ -150,6 +150,11 @@ const ENGINE_JS = `
     var pocket = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
     pocket.position.set(0.13, 1.56, 0.265);
     g.add(pocket);
+    [1.62, 1.42, 1.22].forEach(function(by) {
+      var btn = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), whiteMat);
+      btn.position.set(0, by, 0.285);
+      g.add(btn);
+    });
     torso.position.y = 1.4;
     var shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.315, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), shirt);
     shoulderCap.scale.set(1.15, 0.55, 0.85);
@@ -196,16 +201,18 @@ const ENGINE_JS = `
     var earR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), skin);
     earR.position.set(0.27, 0, 0);
 
-    // Big Cartoon/3D Eyes (White Sclera + Pupil + Eyebrows)
-    var eyeWhiteL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), whiteMat);
-    eyeWhiteL.position.set(-0.095, 0.03, 0.24);
-    var pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), pupilMat);
-    pupilL.position.set(-0.095, 0.03, 0.275);
+    // Natural 3D Eyes (Sleek Oval Sclera + Iris + Pupils)
+    var eyeWhiteL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), whiteMat);
+    eyeWhiteL.scale.set(1.15, 0.78, 0.6);
+    eyeWhiteL.position.set(-0.09, 0.03, 0.252);
+    var pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.021, 10, 10), pupilMat);
+    pupilL.position.set(-0.09, 0.03, 0.272);
 
-    var eyeWhiteR = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), whiteMat);
-    eyeWhiteR.position.set(0.095, 0.03, 0.24);
-    var pupilR = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), pupilMat);
-    pupilR.position.set(0.095, 0.03, 0.275);
+    var eyeWhiteR = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), whiteMat);
+    eyeWhiteR.scale.set(1.15, 0.78, 0.6);
+    eyeWhiteR.position.set(0.09, 0.03, 0.252);
+    var pupilR = new THREE.Mesh(new THREE.SphereGeometry(0.021, 10, 10), pupilMat);
+    pupilR.position.set(0.09, 0.03, 0.272);
 
     var browL = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.018, 0.02), hairMat);
     browL.position.set(-0.095, 0.09, 0.255);
@@ -487,6 +494,10 @@ const ENGINE_JS = `
       hasGhost: /(ghost|demon|shadow|spirit|witch|भूत|भुताने|सावली|आत्मा|चुड़ैल)/.test(t),
       hasBirds: /(bird|crow|eagle|sky|पक्षी|कावळा|गरुड|आकाश|चिड़िया)/.test(t),
       hasPolice: hasPolice,
+      isFallen: /(fell|fall|crash|accident|पडला|पडली|कोसळला|घसरला|गिर गया)/.test(t),
+      mood: /(ghost|night|dark|scary|horror|भूत|रात्र|अंधार|भयानक|रात)/.test(t) ? 'horror'
+          : (/(run|fast|attack|fight|bark|police|war|sword|धावत|वेगाने|भुंकत|हल्ला|युद्ध|ब्रेक|भाग)/.test(t) ? 'action'
+          : (/(sad|cry|help|hurt|poor|fell|रड|मदत|दुःख|जखमी|पडला|गरीब)/.test(t) ? 'sad' : 'happy')),
       hasTreasure: /(treasure|खजिना|खजाना)/.test(t),
       hasFire: /(fire|torch|flame|आग|मशाल|शेकोटी|अग्नि)/.test(t)
     };
@@ -537,31 +548,41 @@ const ENGINE_JS = `
     return {
       ctx: ctx,
       dest: dest,
-      playSceneMusicAndVoice: async function(text, lang, gender, sarvamKey, durationSec, isNight) {
+      playSceneMusicAndVoice: async function(text, lang, gender, sarvamKey, durationSec, mood) {
         try {
           if (ctx.state === 'suspended') await ctx.resume();
           var now = ctx.currentTime;
-          var notes = isNight ? [110.0, 130.8, 146.8, 123.5] : [146.8, 185.0, 220.0, 196.0];
-          var step = durationSec / notes.length;
-          notes.forEach(function(fq, idx) {
+
+          // Situation-Based Dynamic Music Scales & Tempo
+          var cfg = {
+            horror: { notes: [98.0, 103.8, 92.5, 87.3, 98.0, 82.4], wave: 'sawtooth', vol: 0.055, sub: true },
+            action: { notes: [146.8, 174.6, 196.0, 220.0, 196.0, 261.6, 220.0, 293.7], wave: 'triangle', vol: 0.085, sub: true },
+            sad:    { notes: [220.0, 196.0, 174.6, 164.8], wave: 'sine', vol: 0.09, sub: false },
+            happy:  { notes: [261.6, 329.6, 392.0, 329.6, 392.0, 523.2], wave: 'triangle', vol: 0.075, sub: false }
+          }[mood || 'happy'];
+
+          var step = durationSec / cfg.notes.length;
+          cfg.notes.forEach(function(fq, idx) {
             var osc = ctx.createOscillator();
-            var pad = ctx.createOscillator();
+            var harm = ctx.createOscillator();
             var g = ctx.createGain();
-            osc.type = 'triangle';
-            pad.type = 'sine';
+            osc.type = cfg.wave;
+            harm.type = 'sine';
             osc.frequency.setValueAtTime(fq, now + idx * step);
-            pad.frequency.setValueAtTime(fq * 2, now + idx * step);
+            harm.frequency.setValueAtTime(cfg.sub ? fq * 0.5 : fq * 1.5, now + idx * step);
+
             g.gain.setValueAtTime(0.001, now + idx * step);
-            g.gain.linearRampToValueAtTime(0.08, now + idx * step + 0.25);
+            g.gain.linearRampToValueAtTime(cfg.vol, now + idx * step + 0.12);
             g.gain.exponentialRampToValueAtTime(0.002, now + (idx + 1) * step);
+
             osc.connect(g);
-            pad.connect(g);
+            harm.connect(g);
             g.connect(ctx.destination);
             g.connect(dest);
             osc.start(now + idx * step);
-            pad.start(now + idx * step);
+            harm.start(now + idx * step);
             osc.stop(now + (idx + 1) * step);
-            pad.stop(now + (idx + 1) * step);
+            harm.stop(now + (idx + 1) * step);
           });
 
           if (sarvamKey && sarvamKey.length > 8) {
@@ -707,7 +728,7 @@ const ENGINE_JS = `
 
         speakClearVoice(lineText, voiceLang, voiceGender);
         if (audioEngine) {
-          await audioEngine.playSceneMusicAndVoice(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.isNight);
+          await audioEngine.playSceneMusicAndVoice(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.mood);
         }
 
         var scene3D = new THREE.Scene();
@@ -870,14 +891,14 @@ const ENGINE_JS = `
 
           var p = f / totalFrames;
           if (item.shot === 0) {
-            camera.position.set(Math.sin(p * Math.PI) * 1.1, 2.2, 6.2 - p * 1.0);
-            camera.lookAt(0, 1.3, 0.3);
+            camera.position.set(Math.sin(p * Math.PI) * 0.75, 1.75, 4.45 - p * 0.65);
+            camera.lookAt(0, 1.35, 0.4);
           } else if (item.shot === 1) {
-            camera.position.set(2.3 - p * 4.6, 2.35, 5.4);
-            camera.lookAt(0, 1.35, 0.3);
+            camera.position.set(1.55 - p * 3.1, 1.85, 4.15);
+            camera.lookAt(0, 1.38, 0.4);
           } else {
-            camera.position.set(-1.3 + p * 2.6, 1.7, 4.8);
-            camera.lookAt(0, 1.4, 0.3);
+            camera.position.set(-0.95 + p * 1.9, 1.55, 3.75);
+            camera.lookAt(0, 1.45, 0.4);
           }
 
           rainDrops.forEach(function(dr) {
@@ -905,6 +926,7 @@ const ENGINE_JS = `
               if (tr.position.z > 6) tr.position.z = -48;
             });
             if (bikeObj) {
+              if (sc.isFallen) { bikeObj.rotation.z = 1.15; bikeObj.position.y = 0.25; } else { bikeObj.rotation.z = 0; }
               bikeObj.position.y = Math.sin(f * 0.4) * 0.03;
               bikeObj.userData.wFront.rotation.x += 0.35;
               bikeObj.userData.wBack.rotation.x += 0.35;
