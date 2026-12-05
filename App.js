@@ -49,8 +49,8 @@ const HTML_PAGE = `<!DOCTYPE html>
     <div style="margin-top: 10px;">
       <label>🎨 व्हिडिओ स्टाईल मोड निवडा:</label>
       <select id="studioModeSelect">
-        <option value="storybook" selected>✨ AI Illustrated Storybook (2D फोकलोर इंक आर्ट + कॅमेरा मोशन)</option>
-        <option value="3d_toon">🎬 3D Toon Cinema (3D कॅरेक्टर्स + कार्टून आउटलाईन)</option>
+        <option value="3d_toon" selected>🎬 3D Toon Cinema (3D बॅकग्राउंड + 3D कॅरेक्टर मोशन + परफेक्ट कॅमेरा)</option>
+        <option value="storybook">✨ 2D Folklore Storybook Art</option>
       </select>
     </div>
 
@@ -834,24 +834,84 @@ const ENGINE_JS = `
 
         if (studioMode === '3d_toon' && typeof THREE !== 'undefined') {
           scene3D = new THREE.Scene();
-          var skyHex = sc.isNight ? 0x090d16 : (sc.isSunset ? 0xf97316 : 0x38bdf8);
+          var skyMap = {
+            space: 0x020617, snow: 0xbae6fd, temple: 0xfde68a,
+            room: 0x334155, fort: 0xfdba74, city: 0x60a5fa,
+            water: 0x0284c7, graveyard: 0x0f172a, forest: 0x1e293b, village: 0x38bdf8
+          };
+          var skyHex = sc.isNight ? 0x090d16 : (sc.isSunset ? 0xf97316 : (skyMap[sc.world] || 0x38bdf8));
           scene3D.background = new THREE.Color(skyHex);
-          camera = new THREE.PerspectiveCamera(48, glCanvas.width / glCanvas.height, 0.1, 100);
+          scene3D.fog = new THREE.FogExp2(skyHex, 0.008);
+
+          camera = new THREE.PerspectiveCamera(46, glCanvas.width / glCanvas.height, 0.1, 100);
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
           var hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.85);
           var dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
           dirLight.position.set(5, 12, 7);
-          scene3D.add(hemiLight, dirLight);
+          dirLight.castShadow = true;
+          var rimLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+          rimLight.position.set(-5, 5, -6);
+          scene3D.add(hemiLight, dirLight, rimLight);
 
-          var ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 100), new THREE.MeshStandardMaterial({ color: (sc.world === 'road_bike' || sc.world === 'road_car') ? 0x475569 : 0x15803d }));
+          if (sc.isNight) {
+            var moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 24), new THREE.MeshBasicMaterial({ color: 0xf1f5f9 }));
+            moon.position.set(2.5, 6.2, -18);
+            scene3D.add(moon);
+          }
+
+          var groundMap = {
+            space: 0x1e1b4b, snow: 0xf8fafc, temple: 0xf59e0b,
+            road_bike: 0x475569, road_car: 0x475569, room: 0x78716c,
+            water: 0x0ea5e9, fort: 0xb45309, city: 0x64748b,
+            graveyard: 0x374151, forest: 0x15803d, village: 0x22c55e
+          };
+          var ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 100), new THREE.MeshStandardMaterial({ color: groundMap[sc.world] || 0x22c55e }));
           ground.rotation.x = -Math.PI / 2;
+          ground.receiveShadow = true;
           scene3D.add(ground);
+
+          if (sc.world !== 'room') {
+            for (var m = 0; m < 5; m++) {
+              var mtn = new THREE.Mesh(new THREE.ConeGeometry(6 + m, 9 + (m % 3) * 3, 6), new THREE.MeshStandardMaterial({ color: sc.isNight ? 0x1e293b : 0x475569, roughness: 0.9 }));
+              mtn.position.set(-14 + m * 7, 4.5, -28);
+              scene3D.add(mtn);
+            }
+          }
+
+          if (sc.world === 'room') {
+            var backWall = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+            backWall.position.set(0, 3, -5.0);
+            var door = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.4, 0.25), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+            door.position.set(2.0, 1.7, -4.8);
+            scene3D.add(backWall, door);
+          } else if (sc.world === 'fort' || sc.world === 'temple') {
+            var fortWall = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 1.2), new THREE.MeshStandardMaterial({ color: sc.world === 'temple' ? 0xf59e0b : 0xd97706 }));
+            fortWall.position.set(0, 2.5, -6.0);
+            scene3D.add(fortWall);
+          } else {
+            for (var t = 0; t < 16; t++) {
+              var propMesh = new THREE.Group();
+              var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
+              trunk.position.y = 0.9;
+              var leaf1 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 }));
+              leaf1.position.y = 2.4;
+              var leaf2 = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 }));
+              leaf2.position.y = 3.4;
+              propMesh.add(trunk, leaf1, leaf2);
+              propMesh.position.set((t % 2 === 0 ? -3.2 : 3.2), 0, -t * 3.6);
+              scene3D.add(propMesh);
+              movingProps.push(propMesh);
+            }
+          }
 
           if (sc.world === 'road_bike') { bikeObj = make3DBike(THREE); scene3D.add(bikeObj); }
           else if (sc.world === 'road_car') { carObj = make3DCar(THREE, sc.hasPolice); scene3D.add(carObj); }
-          else { heroObj = make3DHuman(THREE, sc.heroRole); heroObj.position.set(0, 0, 0.5); scene3D.add(heroObj); }
+          else { heroObj = make3DHuman(THREE, sc.heroRole); heroObj.position.set(sc.secondRole ? -0.55 : 0, 0, 0.5); scene3D.add(heroObj); }
 
-          if (sc.secondRole) { char2 = make3DHuman(THREE, sc.secondRole); char2.position.set(0.75, 0, 0.5); scene3D.add(char2); }
-          if (sc.hasGhost) { ghostObj = make3DGhost(THREE); ghostObj.position.set(1.1, 0.3, -0.4); scene3D.add(ghostObj); }
+          if (sc.secondRole) { char2 = make3DHuman(THREE, sc.secondRole); char2.position.set(0.65, 0, 0.5); scene3D.add(char2); }
+          if (sc.hasGhost) { ghostObj = make3DGhost(THREE); ghostObj.position.set(1.05, 0.3, -0.4); scene3D.add(ghostObj); }
           if (sc.animalType) { animalObj = make3DAnimal(THREE, sc.animalType); animalObj.position.set(-0.95, 0, 1.1); scene3D.add(animalObj); }
 
           scene3D.traverse(function(obj) {
@@ -868,17 +928,52 @@ const ENGINE_JS = `
           var p = f / totalFrames;
 
           if (studioMode === '3d_toon' && scene3D) {
-            camera.position.set(Math.sin(p * Math.PI) * 0.75, 1.75, 4.45 - p * 0.65);
-            camera.lookAt(0, 1.35, 0.4);
+            // 3 Cinema Camera Angles (Smooth Push-In, Side Orbit, Hero Close-Up)
+            if (item.shot === 0) {
+              camera.position.set(Math.sin(p * Math.PI) * 0.75, 1.75, 4.45 - p * 0.65);
+              camera.lookAt(0, 1.35, 0.4);
+            } else if (item.shot === 1) {
+              camera.position.set(1.55 - p * 3.1, 1.85, 4.15);
+              camera.lookAt(0, 1.38, 0.4);
+            } else {
+              camera.position.set(-0.95 + p * 1.9, 1.55, 3.75);
+              camera.lookAt(0, 1.45, 0.4);
+            }
+
             if (heroObj) {
+              if (heroObj.userData.mouth) heroObj.userData.mouth.scale.y = 0.6 + Math.abs(Math.sin(f * 0.45)) * 1.8;
               heroObj.position.y = Math.abs(Math.sin(f * 0.16)) * 0.07;
               heroObj.userData.legL.rotation.x = Math.sin(f * 0.16) * 0.4;
               heroObj.userData.legR.rotation.x = -Math.sin(f * 0.16) * 0.4;
+              heroObj.userData.armL.rotation.x = -Math.sin(f * 0.16) * 0.35;
+              heroObj.userData.armR.rotation.x = Math.sin(f * 0.16) * 0.35;
             }
-            if (bikeObj) {
-              if (sc.isFallen) { bikeObj.rotation.z = 1.15; bikeObj.position.y = 0.25; } else { bikeObj.rotation.z = 0; }
-              bikeObj.userData.wFront.rotation.x += 0.35;
-              bikeObj.userData.wBack.rotation.x += 0.35;
+            if (char2) {
+              char2.position.y = Math.abs(Math.cos(f * 0.16)) * 0.07;
+              char2.userData.legL.rotation.x = -Math.sin(f * 0.16) * 0.4;
+              char2.userData.legR.rotation.x = Math.sin(f * 0.16) * 0.4;
+            }
+            if (sc.world === 'road_bike' || sc.world === 'road_car') {
+              movingProps.forEach(function(tr) {
+                tr.position.z += 0.38;
+                if (tr.position.z > 6) tr.position.z = -48;
+              });
+              if (bikeObj) {
+                if (sc.isFallen) { bikeObj.rotation.z = 1.15; bikeObj.position.y = 0.25; } else { bikeObj.rotation.z = 0; }
+                bikeObj.position.y = Math.sin(f * 0.4) * 0.03;
+                bikeObj.userData.wFront.rotation.x += 0.35;
+                bikeObj.userData.wBack.rotation.x += 0.35;
+              }
+              if (carObj) {
+                carObj.position.y = Math.sin(f * 0.35) * 0.02;
+                carObj.userData.wheels.forEach(function(w) { w.rotation.x += 0.35; });
+              }
+            }
+            if (ghostObj) ghostObj.position.y = 0.45 + Math.sin(f * 0.12) * 0.25;
+            if (animalObj) {
+              if (animalObj.userData.tail) animalObj.userData.tail.rotation.z = Math.sin(f * 0.45) * 0.5;
+              animalObj.position.x = -0.95 + Math.sin(f * 0.07) * 0.65;
+              animalObj.userData.legs.forEach(function(l, li) { l.rotation.x = Math.sin(f * 0.4 + li) * 0.5; });
             }
             renderer.render(scene3D, camera);
             recCtx.drawImage(glCanvas, 0, 0, recCanvas.width, recCanvas.height);
