@@ -36,16 +36,17 @@ const HTML_PAGE = `<!DOCTYPE html>
 <body>
   <div class="header">
     <h1>🎬 YASH 3D Stone Age Cinema Studio Pro</h1>
-    <p>God Rays • Close-Up Expressions • Fire Sparks • Farming • Dinosaurs • Direct MP4</p>
+    <p>Fluid Character Motion • Flying Spears • Stealth Rocks • Snow & Stars • Gallery Save</p>
   </div>
   <div class="card">
     <label>1. Paste your English Stone Age Story / Scene Script:</label>
     <textarea id="storyInput" placeholder="Example:
-Sunset valley in the ancient Stone Age with prehistoric mountains and golden sunbeams.
-A shivering caveman rubbing two flint stones together creating bright fire sparks.
-The surprised tribe gathering happily around a warm glowing campfire at night.
-Early humans catching fish in a clear river with wooden spears.
-A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></textarea>
+Hungry Stone Age tribe sitting inside a dark cave during a cold winter night.
+A brave Stone Age hunter sharpening a sharp flint stone spear near a glowing campfire.
+Early morning golden sunrise in the misty forest as hunters walk quietly with wooden spears.
+The Stone Age hunters hiding behind rocks and signaling silently in the dense forest.
+Hunters running fast and throwing stone spears together in an intense action attack.
+Happy Stone Age tribe carrying food back to their village under the sunset sky."></textarea>
 
     <div class="row">
       <div class="col">
@@ -86,7 +87,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
         <canvas id="outCanvas" width="360" height="640"></canvas>
       </div>
     </div>
-    <button class="btn btn-success" id="saveBtn" type="button">⬇️ Download / Save MP4 Video to Gallery</button>
+    <button class="btn btn-success" id="saveBtn" type="button">⬇️ Save Video to Phone Gallery / Downloads</button>
     <div id="scenesBox"></div>
   </div>
 
@@ -99,15 +100,22 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     if (el) el.innerText = m;
   }
 
+  // Priority-Based Context-Accurate Stone Age Story Analyzer
   function analyzeEnglishStoneAgeLine(text) {
     var t = " " + text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ") + " ";
+
+    var hasSharpen = /(sharpen|sharpening|crafting spear|making spear|stone tool|grinding)/.test(t);
+    var hasStealthHide = /(hiding|hide|behind rock|behind rocks|sneak|sneaking|signaling|ambush|crouch)/.test(t);
+    var hasThrowAttack = /(throw|throwing|hurling|intense action|attack|charging)/.test(t);
+    var hasCarryFood = /(carrying food|carry food|carrying meat|returning|back to their village|bringing food)/.test(t);
+    var hasCaveSit = /(inside a dark cave|inside cave|hungry stone age tribe|sitting inside|cave shelter|winter night)/.test(t);
 
     var hasDino = /(dino|dinosaur|t-rex|trex|brontosaurus|monster|giant beast|reptile)/.test(t);
     var hasMammoth = /(mammoth|elephant|tusk|tusks)/.test(t);
     var hasTiger = /(tiger|saber|lion|wolf|predator|wild animal|beast)/.test(t);
-    var hasFireSparks = /(flint|spark|sparks|rubbing stones|ignite|making fire|create fire|discover fire)/.test(t);
+    var hasFireSparks = /(rubbing stones|create fire|making fire|ignite|sparks)/.test(t) && !hasSharpen;
     var hasFishing = /(fish|fishing|catch fish|catching fish|salmon|net)/.test(t);
-    var hasHutBuild = /(hut|huts|build|building|tools|axe|wood|branches|shelter)/.test(t);
+    var hasHutBuild = /(build hut|building hut|building shelter|stone hut|huts|build)/.test(t);
     var hasRain = /(rain|rainy|monsoon|storm|thunder|lightning|pouring|wet)/.test(t);
     var hasHarvest = /(harvest|golden field|gathering grain|farmers|crop|crops|reap)/.test(t);
     var hasPlanting = /(plant|planting|dig|digging|sticks|muddy|field|farming|sow|sowing)/.test(t);
@@ -115,23 +123,30 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     var hasSeedsBerries = /(seed|seeds|berry|berries|dropping|sweet wild)/.test(t);
     var hasDryValley = /(dry|tired|tiredly|thirsty|barren|desert|searching for wild food)/.test(t);
     var hasPitFerment = /(pit|hole|hollow|ferment|fermented|fermentation|bubble|bubbling|honeycomb|honey)/.test(t);
-    var hasDrinkDance = /(juice|drink|drank|drinking|taste|wine|alcohol|intoxicated|dizzy|dance|dancing|celebrate)/.test(t);
+    var hasDrinkDance = /(juice|drink|drank|drinking|taste|wine|alcohol|intoxicated|dizzy|dance|dancing|celebrate|celebrating)/.test(t);
     var hasPotatoTable = /(potato|potatoes|cook|cooked|cooking|bake|baked|steam|steaming|stone table|altar|meal)/.test(t);
     var hasFruits = /(fruit|fruits|leaves|grapes|eat|eating|ate|gather|gathering|tree)/.test(t);
-    var hasHunt = /(hunt|hunting|spear|spears|attack|fight|chase|chasing|defend)/.test(t);
+    var hasHuntWalk = /(hunt|hunting|hunter|hunters|spear|spears|walk|walking|chase|chasing)/.test(t);
     var hasCave = /(cave|caves|den|cliff|tribe|clan|family|village)/.test(t);
+
     var isSunrise = /(sunrise|dawn|morning|bright golden)/.test(t);
     var isSunset = /(sunset|dusk|evening|orange sky)/.test(t);
     var isRedMoon = /(red moon|blood moon|crimson moon)/.test(t);
-    var isNight = /(night|midnight|moon|shadow|ghost|spirit|scary|horror)/.test(t) || isRedMoon;
+    var isStarry = /(starry|stars|twinkling)/.test(t);
+    var isWinter = /(winter|cold|snow|snowfall|freezing|shivering)/.test(t);
+    var isNight = /(night|midnight|moon|shadow|ghost|spirit|scary|horror)/.test(t) || isRedMoon || isStarry;
 
     var sceneType = 'cave_tribe';
-    if (hasDino) sceneType = 'dino_battle';
+    if (hasSharpen) sceneType = 'sharpen_spear';
+    else if (hasStealthHide) sceneType = 'stealth_hide';
+    else if (hasThrowAttack) sceneType = 'throw_attack';
+    else if (hasCarryFood) sceneType = 'carry_food';
+    else if (hasCaveSit) sceneType = 'cave_winter_sit';
+    else if (hasDino) sceneType = 'dino_battle';
     else if (hasMammoth) sceneType = 'mammoth_hunt';
     else if (hasFireSparks) sceneType = 'fire_sparks';
     else if (hasFishing) sceneType = 'river_fishing';
     else if (hasHutBuild) sceneType = 'hut_building';
-    else if (hasTiger || hasHunt) sceneType = 'hunting';
     else if (hasHarvest) sceneType = 'golden_harvest';
     else if (hasPlanting) sceneType = 'farming_plant';
     else if (hasSprout) sceneType = 'wheat_sprout';
@@ -140,6 +155,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     else if (hasDryValley) sceneType = 'dry_valley';
     else if (hasPitFerment) sceneType = 'pit_ferment';
     else if (hasDrinkDance) sceneType = 'feast_drink';
+    else if (hasTiger || hasHuntWalk) sceneType = 'hunting';
     else if (hasPotatoTable) sceneType = 'potato_feast';
     else if (hasFruits) sceneType = 'gather_fruits';
     else if (isNight) sceneType = 'night_mystery';
@@ -147,30 +163,33 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
 
     var emotion = 'neutral';
     if (/(surprised|amazed|wonder|curious|closely|shocked|awe)/.test(t)) emotion = 'surprised';
-    else if (/(scared|fear|afraid|terrified|trembling|nervous|shivering|cold)/.test(t)) emotion = 'scared';
-    else if (/(tired|tiredly|exhausted|sad|hungry)/.test(t)) emotion = 'tired';
-    else if (/(angry|furious|roar|rage|attack|fight|defend)/.test(t)) emotion = 'angry';
-    else if (/(happy|happily|joy|laugh|smile|celebrate|dance|sweet|warm)/.test(t)) emotion = 'happy';
+    else if (/(scared|fear|afraid|terrified|trembling|nervous|shivering|cold|hungry)/.test(t)) emotion = 'scared';
+    else if (/(tired|tiredly|exhausted|sad)/.test(t)) emotion = 'tired';
+    else if (/(angry|furious|roar|rage|attack|fight|defend|intense)/.test(t)) emotion = 'angry';
+    else if (/(happy|happily|joy|laugh|smile|celebrate|celebrating|dance|dancing|sweet|warm)/.test(t)) emotion = 'happy';
 
     return {
       sceneType: sceneType,
       hasDino: hasDino,
       hasMammoth: hasMammoth,
       hasTiger: hasTiger,
-      hasWoman: /(woman|female|girl|mother|wife|she|her)/.test(t) || hasSeedsBerries || hasSprout || hasHarvest,
-      hasRiver: /(river|stream|water|fertile|camp|fish|fishing)/.test(t) || hasSeedsBerries || hasSprout || hasFishing,
+      hasWoman: /(woman|female|girl|mother|wife|she|her|tribe|family|village)/.test(t),
+      hasRiver: /(river|stream|water|fertile|camp|fish|fishing)/.test(t),
       hasRain: hasRain,
+      hasWinter: isWinter,
+      isStarry: isStarry,
       hasThunder: /(thunder|lightning|storm)/.test(t),
-      hasMist: /(mist|fog|dense|forest|jungle|woods)/.test(t),
+      hasMist: /(mist|misty|fog|dense|forest|jungle|woods)/.test(t),
       hasSun: /(sun|sunlight|sunny|heat|hot|warm|golden|sunrise|sunset|sunbeams)/.test(t) || isSunrise || isSunset,
       isSunrise: isSunrise,
       isSunset: isSunset,
       isNight: isNight,
       isRedMoon: isRedMoon,
-      hasFire: /(fire|campfire|torch|torches|flame)/.test(t) || hasFireSparks,
+      hasFire: /(fire|campfire|torch|torches|flame)/.test(t) || hasSharpen,
       hasShadow: /(shadow|ghost|spirit|red eyes|creature)/.test(t),
       isDizzy: /(intoxicated|dizzy|wine|alcohol|drunk)/.test(t),
-      isWalking: /(walk|walking|run|running|chase|chasing|searching)/.test(t),
+      isWalking: /(walk|walking|run|running|chase|chasing|searching|carrying)/.test(t),
+      isRunning: /(running fast|run|charging|throw|throwing)/.test(t),
       emotion: emotion
     };
   }
@@ -329,13 +348,24 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     ctx.ellipse(cx, cy + 83, 30, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    var speed = (pose === 'run' || pose === 'dance' || pose === 'farm') ? 0.32 : 0.14;
-    var bob = Math.abs(Math.sin(f * speed + (variant === 'curly' ? 1.5 : 0))) * (pose === 'dance' ? 10 : (pose === 'tired' ? 2 : 4));
+    // Fluid Full-Body Motion (Breathing, Walking Bounce, Running Lean, Shivering)
+    var isFast = (pose === 'run' || pose === 'dance' || pose === 'throw');
+    var speed = isFast ? 0.38 : (pose === 'walk' || pose === 'farm' || pose === 'sharpen' ? 0.24 : 0.12);
+    var bob = Math.abs(Math.sin(f * speed + (variant === 'curly' ? 1.5 : 0))) * (pose === 'dance' ? 11 : (isFast ? 7 : 3));
     cy -= bob;
 
-    if (pose === 'sit' || pose === 'kneel') {
+    if (pose === 'shiver') {
+      cx += Math.sin(f * 1.4) * 2.5;
+    }
+    if (pose === 'sit' || pose === 'kneel' || pose === 'sharpen' || pose === 'crouch') {
       cy += 22;
     }
+
+    // Dynamic Body Lean for Running / Stealth / Sharpening
+    var bodyTilt = pose === 'run' ? 0.14 : (pose === 'crouch' || pose === 'sharpen' ? 0.10 : Math.sin(f * 0.08) * 0.03);
+    ctx.translate(cx, cy + 30);
+    ctx.rotate(bodyTilt);
+    ctx.translate(-cx, -(cy + 30));
 
     var skinGrad = ctx.createRadialGradient(cx - 10, cy - 66, 4, cx, cy - 58, 34);
     skinGrad.addColorStop(0, variant === 'woman' ? '#fde2c4' : '#f8cfa9');
@@ -347,29 +377,32 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     furGrad.addColorStop(0, furColor[0]);
     furGrad.addColorStop(1, furColor[1]);
 
-    var legSwing = (pose === 'run' || pose === 'dance') ? Math.sin(f * 0.35) * 12 : (pose === 'tired' ? Math.sin(f * 0.14) * 6 : 0);
+    // Animated Stride Legs
+    var legSwing = (pose === 'run' || pose === 'dance') ? Math.sin(f * 0.38) * 14 : (pose === 'walk' || pose === 'tired' ? Math.sin(f * 0.22) * 9 : 0);
     ctx.fillStyle = '#c47b4d';
-    if (pose === 'sit' || pose === 'kneel') {
+    if (pose === 'sit' || pose === 'kneel' || pose === 'sharpen' || pose === 'crouch') {
       ctx.fillRect(cx - 26, cy + 36, 22, 16);
       ctx.fillRect(cx + 4, cy + 36, 22, 16);
     } else {
-      ctx.fillRect(cx - 21, cy + 32 + legSwing * 0.4, 15, 48);
-      ctx.fillRect(cx + 6, cy + 32 - legSwing * 0.4, 15, 48);
+      ctx.fillRect(cx - 21 + legSwing * 0.4, cy + 32, 15, 48);
+      ctx.fillRect(cx + 6 - legSwing * 0.4, cy + 32, 15, 48);
       ctx.fillStyle = '#451a03';
-      ctx.fillRect(cx - 22, cy + 68 + legSwing * 0.4, 17, 6);
-      ctx.fillRect(cx + 5, cy + 68 - legSwing * 0.4, 17, 6);
+      ctx.fillRect(cx - 22 + legSwing * 0.4, cy + 68, 17, 6);
+      ctx.fillRect(cx + 5 - legSwing * 0.4, cy + 68, 17, 6);
     }
 
+    // Fur Tunic with Subtle Breathing Expansion
+    var breath = Math.sin(f * 0.14) * 1.5;
     ctx.fillStyle = furGrad;
     ctx.beginPath();
     if (variant === 'woman') {
-      ctx.moveTo(cx - 26, cy - 30);
-      ctx.lineTo(cx + 12, cy - 22);
+      ctx.moveTo(cx - 26 - breath, cy - 30);
+      ctx.lineTo(cx + 12 + breath, cy - 22);
       ctx.lineTo(cx + 32, cy + 42);
       ctx.lineTo(cx - 32, cy + 42);
     } else {
-      ctx.moveTo(cx - 30, cy - 30);
-      ctx.quadraticCurveTo(cx, cy - 36, cx + 28, cy - 22);
+      ctx.moveTo(cx - 30 - breath, cy - 30);
+      ctx.quadraticCurveTo(cx, cy - 36, cx + 28 + breath, cy - 22);
       ctx.lineTo(cx + 34, cy + 42);
       ctx.lineTo(cx + 17, cy + 34);
       ctx.lineTo(cx, cy + 44);
@@ -390,19 +423,53 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       ctx.fill();
     });
 
-    var armLift = (pose === 'dance' || propType === 'bowl' || propType === 'fruit' || propType === 'wheat') ? -24 : (pose === 'farm' || propType === 'flint' ? Math.sin(f * 0.38) * 12 : Math.sin(f * 0.14) * 5);
+    // Expressive Arm Gestures (Signaling, Throwing, Sharpening, Carrying)
+    var armLift = 0;
+    if (pose === 'dance' || propType === 'bowl' || propType === 'fruit' || propType === 'wheat' || propType === 'meat') armLift = -24;
+    else if (pose === 'throw') armLift = -36 + Math.sin(f * 0.45) * 18;
+    else if (pose === 'signal') armLift = -28 + Math.sin(f * 0.3) * 10;
+    else if (pose === 'farm' || pose === 'sharpen' || propType === 'flint') armLift = Math.sin(f * 0.42) * 12;
+    else armLift = Math.sin(f * 0.16) * 6;
+
     ctx.strokeStyle = variant === 'woman' ? '#e5a97c' : '#d48d5e';
     ctx.lineWidth = variant === 'woman' ? 11 : 14;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(cx - 28, cy - 18);
-    ctx.quadraticCurveTo(cx - 44, cy + 4, propType === 'flint' ? cx - 6 : cx - 32, cy + 20 + armLift * 0.4);
+    ctx.quadraticCurveTo(cx - 44, cy + 4, (propType === 'flint' || pose === 'sharpen') ? cx - 6 : cx - 32, cy + 20 + armLift * 0.4);
     ctx.moveTo(cx + 28, cy - 18);
-    ctx.quadraticCurveTo(cx + 44, cy - 2, propType === 'flint' ? cx + 8 : cx + 34, cy + 16 + armLift);
+    ctx.quadraticCurveTo(cx + 44, cy - 2, (propType === 'flint' || pose === 'sharpen') ? cx + 8 : cx + 34, cy + 16 + armLift);
     ctx.stroke();
 
     var hx = cx + 34, hy = cy + 16 + armLift;
-    if (propType === 'flint') {
+    if (pose === 'sharpen') {
+      // Spear Resting on Lap + Rubbing Flint Stone with Sparks!
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 38, cy + 24);
+      ctx.lineTo(cx + 46, cy + 10);
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(cx + 44, cy + 4);
+      ctx.lineTo(cx + 62, cy + 8);
+      ctx.lineTo(cx + 44, cy + 15);
+      ctx.closePath();
+      ctx.fill();
+
+      // Grinding stone + Sparks
+      ctx.fillStyle = '#57534e';
+      ctx.beginPath();
+      ctx.arc(cx + 38, cy + 6 + Math.sin(f * 0.5) * 4, 7, 0, Math.PI * 2);
+      ctx.fill();
+      for (var spS = 0; spS < 5; spS++) {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(cx + 46 + (f * 2 + spS * 4) % 16, cy + 8 - (f * 2 + spS * 3) % 14, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (propType === 'flint') {
       ctx.fillStyle = '#57534e';
       ctx.beginPath();
       ctx.arc(cx - 6, cy + 20, 9, 0, Math.PI * 2);
@@ -420,18 +487,37 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       ctx.strokeStyle = '#78350f';
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(hx - 20, hy + 32);
-      ctx.lineTo(hx + 42, hy - 46);
+      if (pose === 'throw') {
+        ctx.moveTo(hx - 35, hy - 6);
+        ctx.lineTo(hx + 52, hy - 14);
+      } else {
+        ctx.moveTo(hx - 20, hy + 32);
+        ctx.lineTo(hx + 42, hy - 46);
+      }
       ctx.stroke();
       if (propType === 'spear') {
         ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
-        ctx.moveTo(hx + 36, hy - 52);
-        ctx.lineTo(hx + 56, hy - 60);
-        ctx.lineTo(hx + 47, hy - 39);
+        if (pose === 'throw') {
+          ctx.moveTo(hx + 50, hy - 20);
+          ctx.lineTo(hx + 72, hy - 15);
+          ctx.lineTo(hx + 50, hy - 8);
+        } else {
+          ctx.moveTo(hx + 36, hy - 52);
+          ctx.lineTo(hx + 56, hy - 60);
+          ctx.lineTo(hx + 47, hy - 39);
+        }
         ctx.closePath();
         ctx.fill();
       }
+    } else if (propType === 'meat') {
+      // Carrying Food / Meat & Fruit Basket
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      ctx.ellipse(hx, hy - 6, 18, 11, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(hx - 24, hy - 9, 48, 6);
     } else if (propType === 'axe') {
       ctx.strokeStyle = '#78350f';
       ctx.lineWidth = 5;
@@ -474,6 +560,12 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       ctx.arc(hx + 4, hy - 36, 6, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Subtle Head Nodding / Looking Around
+    var headTilt = Math.sin(f * 0.11 + (variant === 'woman' ? 1 : 0)) * 0.06;
+    ctx.translate(cx, cy - 42);
+    ctx.rotate(headTilt);
+    ctx.translate(-cx, -(cy - 42));
 
     ctx.fillStyle = variant === 'woman' ? '#e5a97c' : '#c47b4d';
     ctx.beginPath();
@@ -631,8 +723,9 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
   function renderClean3DScene(ctx, w, h, sc, p, f, shot) {
     ctx.save();
     var isCloseUp = (shot === 2 && (sc.emotion === 'surprised' || sc.emotion === 'scared' || sc.emotion === 'happy'));
+    var shakeX = (sc.sceneType === 'throw_attack' || sc.hasDino) ? Math.sin(f * 0.9) * 3 : 0;
     var zoom = isCloseUp ? (1.22 + p * 0.08) : (1.0 + (shot === 0 ? p * 0.08 : (1 - p) * 0.08));
-    var panX = isCloseUp ? w * 0.14 : (shot === 1 ? (p - 0.5) * 18 : 0);
+    var panX = (isCloseUp ? w * 0.14 : (shot === 1 ? (p - 0.5) * 18 : 0)) + shakeX;
     var panY = isCloseUp ? h * 0.08 : 0;
 
     ctx.translate(w / 2 + panX, h / 2 + panY);
@@ -644,7 +737,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       sky.addColorStop(0, '#090306');
       sky.addColorStop(0.55, '#450a0a');
       sky.addColorStop(1, '#1c1917');
-    } else if (sc.isNight) {
+    } else if (sc.isNight || sc.hasWinter) {
       sky.addColorStop(0, '#060913');
       sky.addColorStop(0.6, '#1e293b');
       sky.addColorStop(1, '#1c1917');
@@ -669,7 +762,20 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     ctx.fillStyle = sky;
     ctx.fillRect(-30, -30, w + 60, h + 60);
 
-    // Cinematic God Rays (Sunbeams)
+    // Twinkling Stars in Starry Night Sky
+    if (sc.isStarry || sc.isNight) {
+      for (var st = 0; st < 28; st++) {
+        var stx = (st * 73) % w;
+        var sty = (st * 41) % (h * 0.45);
+        var alpha = 0.35 + Math.abs(Math.sin(f * 0.1 + st)) * 0.65;
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + alpha + ')';
+        ctx.beginPath();
+        ctx.arc(stx, sty, (st % 2) + 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Cinematic God Rays
     if (!sc.isNight && !sc.hasRain) {
       ctx.save();
       ctx.fillStyle = 'rgba(254, 240, 138, 0.08)';
@@ -684,15 +790,10 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       ctx.restore();
     }
 
-    if (sc.hasThunder && Math.sin(f * 0.55) > 0.90) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-      ctx.fillRect(0, 0, w, h);
-    }
-
     if (sc.isNight || sc.isRedMoon) {
       ctx.fillStyle = sc.isRedMoon ? '#dc2626' : '#e2e8f0';
       ctx.beginPath();
-      ctx.arc(w * 0.78, h * 0.16, 32, 0, Math.PI * 2);
+      ctx.arc(w * 0.78, h * 0.16, 30, 0, Math.PI * 2);
       ctx.fill();
     } else if (sc.hasSun || sc.isSunrise || sc.isSunset || sc.sceneType === 'pit_ferment') {
       var sunY = (sc.isSunset || sc.isSunrise) ? h * 0.34 : h * 0.16;
@@ -717,7 +818,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     ctx.closePath();
     ctx.fill();
 
-    if (sc.sceneType !== 'dry_valley') {
+    if (sc.sceneType !== 'dry_valley' && sc.sceneType !== 'cave_winter_sit') {
       [w * 0.10, w * 0.90].forEach(function(tx, idx) {
         ctx.fillStyle = '#3e2210';
         ctx.fillRect(tx - 12, h * 0.22, 24, h * 0.40);
@@ -738,9 +839,9 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
     if (sc.sceneType === 'dry_valley') {
       gnd.addColorStop(0, '#a16207');
       gnd.addColorStop(1, '#451a03');
-    } else if (sc.sceneType === 'farming_plant') {
-      gnd.addColorStop(0, '#57534e');
-      gnd.addColorStop(1, '#292524');
+    } else if (sc.hasWinter) {
+      gnd.addColorStop(0, '#cbd5e1');
+      gnd.addColorStop(1, '#475569');
     } else {
       gnd.addColorStop(0, sc.isNight ? '#1c251c' : '#4d5d3b');
       gnd.addColorStop(1, '#1c1917');
@@ -762,8 +863,64 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       ctx.fill();
     }
 
-    // Scene Composition
-    if (sc.sceneType === 'fire_sparks') {
+    // Scene-Specific Composition (Matches Every Story Beat!)
+    if (sc.sceneType === 'cave_winter_sit') {
+      // Large Dark Cave Arch + Shivering Hungry Tribe Sitting Inside!
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.arc(w * 0.50, h * 0.64, w * 0.46, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.arc(w * 0.50, h * 0.64, w * 0.36, Math.PI, 0);
+      ctx.fill();
+
+      drawPixar3DCaveman(ctx, w * 0.30, h * 0.54, 'tall', f, null, 'shiver', 'scared', 'down');
+      drawPixar3DCaveman(ctx, w * 0.50, h * 0.56, 'curly', f, null, 'shiver', 'scared', 'down');
+      drawPixar3DCaveman(ctx, w * 0.70, h * 0.55, 'woman', f, null, 'shiver', 'scared', 'down');
+    } else if (sc.sceneType === 'sharpen_spear') {
+      // Hunter Sitting by Campfire Sharpening Flint Stone Spear!
+      drawPixar3DCaveman(ctx, w * 0.34, h * 0.54, 'tall', f, 'spear', 'sharpen', 'happy', 'down');
+      drawPixar3DCaveman(ctx, w * 0.72, h * 0.56, 'curly', f, null, 'sit', 'surprised', 'down');
+    } else if (sc.sceneType === 'stealth_hide') {
+      // Hunters Hiding Behind Large Rocks & Signaling Silently in Dense Forest!
+      drawPixar3DCaveman(ctx, w * 0.30, h * 0.56, 'tall', f, 'spear', 'crouch', 'angry', 'right');
+      drawPixar3DCaveman(ctx, w * 0.58, h * 0.57, 'bun', f, 'spear', 'signal', 'surprised', 'right');
+
+      // Foreground Hiding Boulders
+      ctx.fillStyle = '#57534e';
+      ctx.beginPath();
+      ctx.arc(w * 0.30, h * 0.74, 46, Math.PI, 0);
+      ctx.arc(w * 0.58, h * 0.74, 42, Math.PI, 0);
+      ctx.fill();
+    } else if (sc.sceneType === 'throw_attack') {
+      // Hunters Running Fast & Throwing Flying Stone Spears Together!
+      drawPixar3DCaveman(ctx, w * 0.24 + p * 25, h * 0.55, 'tall', f, 'spear', 'throw', 'angry', 'right');
+      drawPixar3DCaveman(ctx, w * 0.44 + p * 25, h * 0.57, 'bun', f, 'spear', 'throw', 'angry', 'right');
+
+      // Flying Spears Mid-Air!
+      var spFlyX = w * 0.52 + ((f * 14) % (w * 0.45));
+      var spFlyY = h * 0.44 - Math.sin(((f * 14) % 200) / 200 * Math.PI) * 28;
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(spFlyX - 35, spFlyY);
+      ctx.lineTo(spFlyX + 35, spFlyY - 4);
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(spFlyX + 35, spFlyY - 9);
+      ctx.lineTo(spFlyX + 52, spFlyY - 4);
+      ctx.lineTo(spFlyX + 35, spFlyY + 2);
+      ctx.fill();
+
+      drawDetailedAnimal(ctx, sc.hasDino ? 'dino' : 'mammoth', w * 0.80, h * 0.62, f, 1.15);
+    } else if (sc.sceneType === 'carry_food') {
+      // Happy Tribe Carrying Food Back to Village Under Sunset!
+      drawPixar3DCaveman(ctx, w * 0.24 + p * 35, h * 0.54, 'tall', f, 'meat', 'walk', 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.48 + p * 35, h * 0.56, 'woman', f, 'fruit', 'walk', 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.70 + p * 35, h * 0.55, 'curly', f, 'wheat', 'walk', 'happy', 'right');
+    } else if (sc.sceneType === 'fire_sparks') {
       drawPixar3DCaveman(ctx, w * 0.42, h * 0.54, 'tall', f, 'flint', 'kneel', sc.emotion, 'down');
       drawPixar3DCaveman(ctx, w * 0.70, h * 0.55, 'curly', f, null, 'stand', 'surprised', 'down');
       ctx.fillStyle = '#78350f';
@@ -865,13 +1022,15 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       var poseMode = sc.isDizzy ? 'dizzy' : 'dance';
       drawPixar3DCaveman(ctx, w * 0.23, h * 0.54, 'tall', f, 'bowl', poseMode, 'happy', 'right');
       drawPixar3DCaveman(ctx, w * 0.52, h * 0.57, 'curly', f, 'bowl', poseMode, 'happy', 'right');
-      drawPixar3DCaveman(ctx, w * 0.80, h * 0.55, 'bun', f, 'bowl', poseMode, 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.80, h * 0.55, 'woman', f, 'bowl', poseMode, 'happy', 'right');
     } else if (sc.sceneType === 'hunting' || sc.sceneType === 'dino_battle' || sc.sceneType === 'mammoth_hunt') {
-      drawPixar3DCaveman(ctx, w * 0.26, h * 0.55, 'tall', f, 'spear', sc.isWalking ? 'run' : 'stand', sc.emotion, 'right');
-      if (sc.hasWoman) drawPixar3DCaveman(ctx, w * 0.46, h * 0.57, 'woman', f, 'spear', sc.isWalking ? 'run' : 'stand', sc.emotion, 'right');
-      if (sc.hasDino) drawDetailedAnimal(ctx, 'dino', w * 0.76 - p * 35, h * 0.62, f, 1.15);
-      else if (sc.hasMammoth) drawDetailedAnimal(ctx, 'mammoth', w * 0.76 - p * 25, h * 0.62, f, 1.15);
-      else if (sc.hasTiger) drawDetailedAnimal(ctx, 'tiger', w * 0.76 - p * 30, h * 0.64, f, 1.15);
+      var walkMove = sc.isRunning ? 'run' : (sc.isWalking ? 'walk' : 'stand');
+      var xShift = sc.isWalking ? p * 35 : 0;
+      drawPixar3DCaveman(ctx, w * 0.24 + xShift, h * 0.55, 'tall', f, 'spear', walkMove, sc.emotion, 'right');
+      drawPixar3DCaveman(ctx, w * 0.44 + xShift, h * 0.57, 'bun', f, 'spear', walkMove, sc.emotion, 'right');
+      if (sc.hasDino) drawDetailedAnimal(ctx, 'dino', w * 0.78 - p * 35, h * 0.62, f, 1.15);
+      else if (sc.hasMammoth) drawDetailedAnimal(ctx, 'mammoth', w * 0.78 - p * 25, h * 0.62, f, 1.15);
+      else if (sc.hasTiger) drawDetailedAnimal(ctx, 'tiger', w * 0.78 - p * 30, h * 0.64, f, 1.15);
     } else if (sc.sceneType === 'night_mystery') {
       drawPixar3DCaveman(ctx, w * 0.30, h * 0.55, 'tall', f, 'torch', 'stand', sc.emotion, 'right');
     } else {
@@ -912,7 +1071,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       });
     }
 
-    // Campfire Flame if Fire/Campfire mentioned
+    // Campfire Flame
     if (sc.hasFire && sc.sceneType !== 'fire_sparks') {
       var cfx = w * 0.52, cfy = h * 0.74;
       ctx.fillStyle = '#78350f';
@@ -929,8 +1088,20 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       ctx.fill();
     }
 
+    // Winter Snowfall Particles
+    if (sc.hasWinter) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      for (var sn = 0; sn < 32; sn++) {
+        var snx = (sn * 47 + Math.sin(f * 0.05 + sn) * 20) % w;
+        var sny = (sn * 53 + f * 3.5) % h;
+        ctx.beginPath();
+        ctx.arc(snx, sny, (sn % 2) + 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // Flying Pterodactyls
-    if (!sc.isNight && !sc.hasRain) {
+    if (!sc.isNight && !sc.hasRain && !sc.hasWinter) {
       ctx.strokeStyle = '#1c1917';
       ctx.lineWidth = 2.5;
       for (var bd = 0; bd < 3; bd++) {
@@ -945,19 +1116,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       }
     }
 
-    // Glowing Fireflies in Night / Mist Forest
-    if (sc.isNight || sc.hasMist) {
-      for (var ff = 0; ff < 14; ff++) {
-        var ffx = (w * 0.1 + ff * 63 + Math.sin(f * 0.05 + ff) * 25) % w;
-        var ffy = h * 0.35 + ((ff * 37 + Math.cos(f * 0.06 + ff) * 20) % (h * 0.45));
-        ctx.fillStyle = 'rgba(253, 224, 71, ' + (0.35 + Math.abs(Math.sin(f * 0.12 + ff)) * 0.55) + ')';
-        ctx.beginPath();
-        ctx.arc(ffx, ffy, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    if (sc.sceneType !== 'dry_valley') {
+    if (sc.sceneType !== 'dry_valley' && !sc.hasWinter) {
       ctx.strokeStyle = sc.isNight ? '#052e16' : '#365314';
       ctx.lineWidth = 3;
       for (var gr = 0; gr < w; gr += 26) {
@@ -1052,13 +1211,13 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
             break;
           }
         }
-        recorder = recMime ? new MediaRecorder(vStream, { mimeType: recMime, videoBitsPerSecond: 1800000 }) : new MediaRecorder(vStream);
+        recorder = recMime ? new MediaRecorder(vStream, { mimeType: recMime, videoBitsPerSecond: 1600000 }) : new MediaRecorder(vStream);
         recorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = function() {
           if (!cancelRender && chunks.length > 0) {
             var outType = recMime.indexOf('mp4') !== -1 ? 'video/mp4' : 'video/webm';
             finalBlob = new Blob(chunks, { type: outType });
-            setStatus('✅ Clean ' + totalSeconds + 's Video Ready (' + (finalBlob.size / (1024 * 1024)).toFixed(1) + ' MB)! Tap Download below.');
+            setStatus('✅ Clean ' + totalSeconds + 's Video Ready (' + (finalBlob.size / (1024 * 1024)).toFixed(1) + ' MB)! Tap Save below.');
           }
         };
         recorder.start(250);
@@ -1098,7 +1257,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
       return;
     }
     var ext = (finalBlob.type && finalBlob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
-    setStatus('⏳ Exporting ' + ext.toUpperCase() + ' (' + (finalBlob.size / (1024 * 1024)).toFixed(1) + ' MB) to Gallery...');
+    setStatus('⏳ Saving ' + ext.toUpperCase() + ' (' + (finalBlob.size / (1024 * 1024)).toFixed(1) + ' MB) to Phone...');
     var reader = new FileReader();
     reader.onloadend = function() {
       try {
@@ -1109,7 +1268,7 @@ A giant T-Rex dinosaur roaring as brave hunters defend their stone hut."></texta
             ext: ext,
             base64: b64
           }));
-          setStatus('✅ Video exported! Check Gallery or Share menu.');
+          setStatus('✅ Choose folder or Share to Gallery / CapCut!');
         }
       } catch (err) {
         setStatus('❌ Save error: ' + err.message);
@@ -1143,30 +1302,53 @@ export default function App() {
       if (data.type === 'SAVE_VIDEO' && data.base64) {
         const ext = data.ext || 'mp4';
         const mime = ext === 'mp4' ? 'video/mp4' : 'video/webm';
-        const fileUri = FileSystem.cacheDirectory + 'YASH_3D_StoneAge_' + Date.now() + '.' + ext;
+        const fileName = 'YASH_3D_StoneAge_' + Date.now() + '.' + ext;
+        const fileUri = FileSystem.cacheDirectory + fileName;
+
         await FileSystem.writeAsStringAsync(fileUri, data.base64, {
           encoding: FileSystem.EncodingType.Base64,
         });
 
-        let savedToGallery = false;
+        let savedGallery = false;
         try {
           const perm = await MediaLibrary.requestPermissionsAsync();
           if (perm.status === 'granted') {
-            await MediaLibrary.saveToLibraryAsync(fileUri);
-            savedToGallery = true;
+            const asset = await MediaLibrary.createAssetAsync(fileUri);
+            await MediaLibrary.createAlbumAsync('YASH StoneAge Videos', asset, false);
+            savedGallery = true;
           }
         } catch (err) {}
 
-        if (await Sharing.isAvailableAsync()) {
+        if (!savedGallery && Platform.OS === 'android' && FileSystem.StorageAccessFramework) {
+          try {
+            const dirPerm = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+            if (dirPerm.granted) {
+              const safUri = await FileSystem.StorageAccessFramework.createFileAsync(
+                dirPerm.directoryUri,
+                fileName,
+                mime
+              );
+              await FileSystem.writeAsStringAsync(safUri, data.base64, {
+                encoding: FileSystem.EncodingType.Base64,
+              });
+              savedGallery = true;
+              Alert.alert('✅ Saved!', 'Video saved directly to your chosen folder (' + fileName + ')!');
+            }
+          } catch (safErr) {}
+        }
+
+        if (savedGallery) {
+          Alert.alert('✅ Saved to Gallery!', 'Your video is saved inside "YASH StoneAge Videos" album in Gallery!');
+        } else if (await Sharing.isAvailableAsync()) {
           await Sharing.shareAsync(fileUri, {
             mimeType: mime,
-            dialogTitle: 'Save or Open Stone Age Video in CapCut / Gallery',
+            dialogTitle: 'Save Stone Age Video to Files / CapCut',
           });
-        } else if (savedToGallery) {
-          Alert.alert('✅ Saved!', 'Clean 3D Stone Age video saved to your Gallery!');
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      Alert.alert('Save Error', e.message || 'Could not save video');
+    }
   };
 
   return (
