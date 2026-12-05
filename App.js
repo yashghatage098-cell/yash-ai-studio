@@ -66,13 +66,23 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       </div>
     </div>
 
-    <div style="margin-top: 10px;">
-      <label>4. Total Video Length Mode:</label>
-      <select id="targetMinSelect">
-        <option value="0" selected>📄 Exact Script Lines Only (Recommended)</option>
-        <option value="64">⏱️ Minimum 1 Minute (64s+)</option>
-        <option value="96">⏱️ Minimum 1.5 Minutes (96s+)</option>
-      </select>
+    <div class="row">
+      <div class="col">
+        <label>4. Video Length Mode:</label>
+        <select id="targetMinSelect">
+          <option value="0" selected>📄 Exact Script Lines</option>
+          <option value="64">⏱️ Min 1 Min (64s+)</option>
+          <option value="96">⏱️ Min 1.5 Min (96s+)</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>5. Color Grading Mood:</label>
+        <select id="moodSelect">
+          <option value="pixar" selected>🎨 Vibrant Pixar</option>
+          <option value="golden">🌅 Golden Cinema</option>
+          <option value="mystery">🌑 Dark Mystery</option>
+        </select>
+      </div>
     </div>
 
     <button class="btn btn-primary" id="genBtn" type="button">🎬 Generate Clean 3D Cinema Video</button>
@@ -109,6 +119,11 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     var hasWolfPack = /(pack of wild|gray wolves|wolves watching|watching the prehistoric tribe)/.test(t);
     var hasFireMeat = /(eating roasted meat|roasted meat|sitting near the campfire eating|cooking meat)/.test(t);
 
+    var hasRaft = /(raft|crossing river|cross the river|logs tied|paddle|paddling|wooden boat)/.test(t);
+    var hasPottery = /(pottery|clay pot|clay pots|shaping clay|molding clay|mud pot|earthenware)/.test(t);
+    var hasHealing = /(herbal|healing|injured|wounded hunter|medicine|herbs|treating|bandage|pain)/.test(t);
+    var hasStormShelter = /(blizzard|hiding in cave|safe inside cave|storm outside|sheltering in cave)/.test(t);
+    var hasCaveArt = /(painting|paintings|cave wall|artist|charcoal|ochre|handprint|handprints|drawing on wall|wall art)/.test(t);
     var hasHeroCliff = /(heroic|standing proudly|mountain cliff|modernizing world)/.test(t);
     var hasAncientTown = /(busy ancient town|mud houses|thriving markets|ancient town)/.test(t);
     var hasWheeledCart = /(wooden cart|wheeled cart|wheeled carts|traders traveling|loaded with heavy)/.test(t);
@@ -590,31 +605,58 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.fillRect(cx + 5 - legSwing * 0.4, cy + 68, 18, 7);
     }
 
-    // Movie-Style One-Shoulder Ragged Fur Tunic
-    var breath = Math.sin(f * 0.14) * 1.5;
+    // Muscular V-Taper Torso & Broad Shoulders (Male) / Fitted Tunic (Female)
+    var breath = Math.sin(f * 0.14) * 1.8;
+    var isMale = variant !== 'woman';
+    if (isMale) {
+      ctx.fillStyle = skinGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx - 38 - breath, cy - 32);
+      ctx.quadraticCurveTo(cx, cy - 42, cx + 38 + breath, cy - 32);
+      ctx.lineTo(cx + 26, cy + 16);
+      ctx.lineTo(cx - 26, cy + 16);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(124, 63, 29, 0.42)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx - 12, cy - 14, 12, 0.2, Math.PI - 0.2);
+      ctx.moveTo(cx + 2, cy - 14);
+      ctx.arc(cx + 12, cy - 14, 12, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e09668';
+      ctx.beginPath();
+      ctx.arc(cx - 34, cy - 22, 13, 0, Math.PI * 2);
+      ctx.arc(cx + 34, cy - 22, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.fillStyle = furGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - 30 - breath, cy - 32);
-    ctx.lineTo(cx + 26 + breath, cy - 16);
-    ctx.lineTo(cx + 35, cy + 42);
-    ctx.lineTo(cx + 20, cy + 34);
-    ctx.lineTo(cx + 8, cy + 45);
-    ctx.lineTo(cx - 6, cy + 35);
-    ctx.lineTo(cx - 20, cy + 44);
-    ctx.lineTo(cx - 35, cy + 38);
+    if (isMale) {
+      ctx.moveTo(cx - 34 - breath, cy - 30);
+      ctx.lineTo(cx - 12, cy - 30);
+      ctx.lineTo(cx + 28, cy + 4);
+      ctx.lineTo(cx + 32, cy + 42);
+      ctx.lineTo(cx + 18, cy + 34);
+      ctx.lineTo(cx + 5, cy + 45);
+      ctx.lineTo(cx - 9, cy + 35);
+      ctx.lineTo(cx - 22, cy + 44);
+      ctx.lineTo(cx - 32, cy + 38);
+    } else {
+      ctx.moveTo(cx - 28 - breath, cy - 30);
+      ctx.lineTo(cx + 24 + breath, cy - 16);
+      ctx.lineTo(cx + 34, cy + 42);
+      ctx.lineTo(cx - 34, cy + 42);
+    }
     ctx.closePath();
     ctx.fill();
 
-    // Warm Rim Light Edge on Tunic
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
     ctx.lineWidth = 2;
     ctx.stroke();
-
-    // Bare Right Shoulder & Chest Muscle Shading
-    ctx.fillStyle = '#d68d5c';
-    ctx.beginPath();
-    ctx.arc(cx + 22, cy - 18, 11, 0, Math.PI * 2);
-    ctx.fill();
 
     // Fur Spots & Braided Rope Belt with Knot
     ctx.fillStyle = 'rgba(28, 25, 23, 0.35)';
@@ -641,7 +683,7 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     else armLift = Math.sin(f * 0.16) * 6;
 
     ctx.strokeStyle = variant === 'woman' ? '#e5a97c' : '#d48d5e';
-    ctx.lineWidth = variant === 'woman' ? 11 : 15;
+    ctx.lineWidth = variant === 'woman' ? 11 : 18;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(cx - 28, cy - 18);
@@ -921,6 +963,12 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       ctx.beginPath();
       ctx.arc(cx, cy - 40, 12, 0, Math.PI);
       ctx.fill();
+    } else if (pose === 'talk' || pose === 'draw' || pose === 'sit') {
+      var talkH = 2.5 + Math.abs(Math.sin(f * 0.36 + (variant === 'woman' ? 1.2 : 0))) * 4.5;
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 36, 7.5, talkH, 0, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.strokeStyle = '#7f1d1d';
       ctx.lineWidth = 3.2;
@@ -1076,7 +1124,110 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     // ==========================================
     // ALL STORY SCENES (WOLF DOMESTICATION + WHEEL + FARMING + FIRE + DINOSAURS)
     // ==========================================
-    if (sc.sceneType === 'wolf_pack_watch') {
+    if (sc.sceneType === 'raft_crossing') {
+      var rFull = ctx.createLinearGradient(0, h * 0.56, 0, h);
+      rFull.addColorStop(0, '#0284c7');
+      rFull.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = rFull;
+      ctx.fillRect(-30, h * 0.56, w + 60, h * 0.48);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 2.5;
+      for (var wlp = 0; wlp < 7; wlp++) {
+        var wlx = ((wlp * 85 - f * 3 + w * 2) % w);
+        ctx.beginPath();
+        ctx.moveTo(wlx, h * 0.64 + (wlp % 3) * 32);
+        ctx.lineTo(wlx + 36, h * 0.64 + (wlp % 3) * 32);
+        ctx.stroke();
+      }
+
+      var raftX = w * 0.36 + p * 65;
+      var raftBob = Math.sin(f * 0.22) * 4;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(raftX - 65, h * 0.68 + raftBob, 130, 16);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(raftX - 65, h * 0.68 + raftBob, 130, 16);
+
+      drawPixar3DCaveman(ctx, raftX - 24, h * 0.52 + raftBob, 'tall', f, 'stick', 'farm', 'happy', 'right');
+      drawPixar3DCaveman(ctx, raftX + 28, h * 0.54 + raftBob, 'woman', f, null, 'stand', 'surprised', 'right');
+    } else if (sc.sceneType === 'pottery_craft') {
+      drawPixar3DCaveman(ctx, w * 0.34, h * 0.54, 'woman', f, null, 'draw', 'happy', 'down');
+      drawPixar3DCaveman(ctx, w * 0.72, h * 0.55, 'curly', f, null, 'sit', 'talk', 'down');
+
+      [w * 0.50, w * 0.58].forEach(function(pxPot, idxPot) {
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.ellipse(pxPot, h * 0.72, 16 + idxPot * 4, 18 + idxPot * 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath();
+        ctx.ellipse(pxPot, h * 0.72 - (16 + idxPot * 3), 10, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (sc.sceneType === 'herbal_healing') {
+      drawPixar3DCaveman(ctx, w * 0.36, h * 0.56, 'tall', f, null, 'sit', 'tired', 'right');
+      drawPixar3DCaveman(ctx, w * 0.62, h * 0.54, 'woman', f, 'fruit', 'feed_low', 'happy', 'down');
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.48, h * 0.70, 14, 7, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(134, 239, 172, 0.65)';
+      ctx.beginPath();
+      ctx.arc(w * 0.46, h * 0.62 - (f % 25), 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sc.sceneType === 'storm_shelter') {
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.arc(w * 0.50, h * 0.64, w * 0.46, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(w * 0.50, h * 0.64, w * 0.37, Math.PI, 0);
+      ctx.fill();
+
+      drawPixar3DCaveman(ctx, w * 0.28, h * 0.54, 'tall', f, null, 'sit', 'talk', 'right');
+      drawPixar3DCaveman(ctx, w * 0.52, h * 0.56, 'curly', f, null, 'sit', 'happy', 'down');
+      drawPixar3DCaveman(ctx, w * 0.74, h * 0.55, 'woman', f, null, 'sit', 'talk', 'right');
+
+      var sfx = w * 0.50, sfy = h * 0.74;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(sfx - 22, sfy);
+      ctx.quadraticCurveTo(sfx, sfy - 52 - Math.sin(f * 0.4) * 10, sfx + 22, sfy);
+      ctx.fill();
+    } else if (sc.sceneType === 'cave_art') {
+      ctx.fillStyle = '#44403c';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(w * 0.34, h * 0.24, w * 0.56, h * 0.46, 28) : ctx.fillRect(w * 0.34, h * 0.24, w * 0.56, h * 0.46);
+      ctx.fill();
+      ctx.strokeStyle = '#78716c';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.fillStyle = '#ea580c';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.62, h * 0.42, 34, 20, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.50, h * 0.54); ctx.lineTo(w * 0.50, h * 0.64);
+      ctx.moveTo(w * 0.72, h * 0.54); ctx.lineTo(w * 0.72, h * 0.64);
+      ctx.moveTo(w * 0.42, h * 0.38); ctx.quadraticCurveTo(w * 0.36, h * 0.48, w * 0.40, h * 0.56);
+      ctx.stroke();
+
+      [0, 1, 2].forEach(function(hp) {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.beginPath();
+        ctx.arc(w * (0.48 + hp * 0.12), h * 0.31, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawPixar3DCaveman(ctx, w * 0.28, h * 0.54, 'tall', f, 'stick', 'draw', 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.82, h * 0.55, 'woman', f, 'torch', 'stand', 'surprised', 'down');
+    } else if (sc.sceneType === 'wolf_pack_watch') {
       // Pack of Wild Gray Wolves Watching Tribe from Dark Misty Forest!
       drawPixar3DCaveman(ctx, w * 0.24, h * 0.54, 'tall', f, 'spear', 'stand', 'scared', 'right');
       drawPixar3DCaveman(ctx, w * 0.42, h * 0.56, 'woman', f, null, 'stand', 'scared', 'right');
@@ -1519,11 +1670,55 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
       var scenesBox = document.getElementById('scenesBox');
       scenesBox.innerHTML = '';
       for (var k = 0; k < timeline.length; k++) {
-        var info = analyzeEnglishStoneAgeLine(timeline[k].text);
-        var d = document.createElement('div');
-        d.className = 'scene-item';
-        d.innerText = '🎬 Scene ' + (k + 1) + ' (' + secPerScene + 's) [' + info.sceneType.toUpperCase() + ']: ' + timeline[k].text;
-        scenesBox.appendChild(d);
+        (function(idx, itemObj) {
+          var d = document.createElement('div');
+          d.className = 'scene-item';
+
+          var titleSpan = document.createElement('div');
+          function refreshLabel() {
+            var inf = analyzeEnglishStoneAgeLine(itemObj.text);
+            titleSpan.innerText = '🎬 Scene ' + (idx + 1) + ' (' + secPerScene + 's) [' + inf.sceneType.toUpperCase() + ']: ' + itemObj.text;
+          }
+          refreshLabel();
+
+          var btnRow = document.createElement('div');
+          btnRow.style.cssText = 'display:flex; gap:8px; margin-top:6px;';
+
+          var prevB = document.createElement('button');
+          prevB.type = 'button';
+          prevB.innerText = '▶️ Preview Scene';
+          prevB.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#d97706; color:#fff; font-size:11px; font-weight:bold;';
+          prevB.onclick = async function() {
+            if (!document.getElementById('genBtn').disabled) {
+              var inf = analyzeEnglishStoneAgeLine(itemObj.text);
+              setStatus('▶️ Previewing Scene ' + (idx + 1) + ' [' + inf.sceneType.toUpperCase() + ']...');
+              for (var pf = 0; pf < 48; pf++) {
+                renderClean3DScene(outCtx, outCanvas.width, outCanvas.height, inf, pf / 48, pf, itemObj.shot);
+                await new Promise(function(r) { setTimeout(r, 35); });
+              }
+              setStatus('✅ Scene ' + (idx + 1) + ' Preview Done!');
+            }
+          };
+
+          var editB = document.createElement('button');
+          editB.type = 'button';
+          editB.innerText = '✏️ Edit Line';
+          editB.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#44403c; color:#fff; font-size:11px; font-weight:bold;';
+          editB.onclick = function() {
+            var updated = window.prompt('Edit Scene ' + (idx + 1) + ' English Prompt:', itemObj.text);
+            if (updated && updated.trim()) {
+              itemObj.text = updated.trim();
+              refreshLabel();
+              prevB.click();
+            }
+          };
+
+          btnRow.appendChild(prevB);
+          btnRow.appendChild(editB);
+          d.appendChild(titleSpan);
+          d.appendChild(btnRow);
+          scenesBox.appendChild(d);
+        })(k, timeline[k]);
       }
 
       var chunks = [];
