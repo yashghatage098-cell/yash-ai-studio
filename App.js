@@ -42,7 +42,7 @@ const HTML_PAGE = `<!DOCTYPE html>
   </div>
   <div class="card">
     <label>१. तुमची अश्मयुगाची / डायनासोरची स्टोरी इथे पेस्ट करा:</label>
-    <textarea id="storyInput" placeholder="उदा. हजारो वर्षांपूर्वी अश्मयुगाच्या काळात घनदाट जंगलातील एका खोल गुहेत आदिमानवांची टोळी राहत होती..."></textarea>
+    <textarea id="storyInput" placeholder="उदा. हजारो वर्षांपूर्वी अश्मयुगाच्या काळात मानव जंगलातील कच्ची फळे आणि पालेभाज्या खाऊन जगत होता..."></textarea>
 
     <div class="row">
       <div class="col">
@@ -90,7 +90,7 @@ const HTML_PAGE = `<!DOCTYPE html>
 
     <button class="btn btn-primary" id="genBtn">🦖 अश्मयुग व्हिडिओ तयार करा (8s सीन + व्हॉइस + म्युझिक)</button>
     <button class="btn btn-danger" id="stopBtn">⏹️ थांबवा / रिसेट करा</button>
-    <div class="status" id="statusText">✅ Stone Age स्टुडिओ रेडी! आदिमानव किंवा डायनासोरची स्टोरी पेस्ट करा.</div>
+    <div class="status" id="statusText">✅ Stone Age स्टुडिओ रेडी! स्टोरी पेस्ट करून वरचे नारिंगी बटण दाबा.</div>
   </div>
 
   <div class="card">
@@ -121,7 +121,7 @@ const ENGINE_JS = `
 
   function setStatus(m) { statusText.innerText = m; }
 
-  // 1. Context-Aware Stone Age Story NLP Parser (Detects Every Prop & Action)
+  // 1. Context-Aware Stone Age Story NLP Parser
   function analyzeStoneAgeLine(text) {
     var t = " " + text.toLowerCase().replace(/[.,!?।()]/g, " ") + " ";
 
@@ -134,14 +134,14 @@ const ENGINE_JS = `
     var hasRiver = /(river|water|lake|stream|waterfall|नदी|पाणी|तलाव|धबधबा)/.test(t);
     var hasRain = /(rain|rainy|monsoon|storm|पाऊस|पावसामुळे|पावसाळ्यात|वादळ|बारिश)/.test(t);
     var hasSun = /(sun|sunlight|heat|hot|ऊन|उन्हामुळे|सूर्य|धूप)/.test(t);
-    var hasFruits = /(fruit|fruits|berry|berries|leaves|food|फळे|फळांमधून|फळांमध्ये|कच्ची फळे|पालेभाज्या|अन्न|फल)/.test(t);
+    var hasFruits = /(fruit|fruits|berry|berries|leaves|grapes|grain|honey|food|फळे|फळांमधून|फळांमध्ये|कच्ची फळे|पालेभाज्या|द्राक्षे|मध|धान्य|अन्न|फल)/.test(t);
     var hasPit = /(pit|hole|hollow|ground|खड्डा|खड्ड्यात|खड्ड्यातील|गड्ढा)/.test(t);
-    var hasDrink = /(juice|drink|taste|fermentation|wine|रस|प्यायला|चव|किण्वन|पिऊन)/.test(t);
+    var hasDrink = /(juice|drink|taste|fermentation|wine|intoxication|रस|प्यायला|चव|किण्वन|आंबवून|नशा|पिऊन)/.test(t);
     var isRedMoon = /(red moon|blood moon|लाल चंद्र|रक्तचंद्र)/.test(t);
     var isNight = /(night|dark|midnight|moon|amavasya|रात्र|रात्री|अंधार|काळोख|अमावस्या|अमावस्येच्या|चंद्र|रात)/.test(t) || isRedMoon;
     var hasShadow = /(shadow|ghost|spirit|red eyes|witch|सावली|भूत|आत्मा|लाल डोळे|चेटकीण|परछाई)/.test(t);
 
-    var hasTribe = /(tribe|group|clan|people|hunters|टोळी|आदिमानव|समूह|शिकारी|कबीला)/.test(t);
+    var hasTribe = /(tribe|group|clan|people|hunters|टोळी|आदिमानव|मानवाने|समूह|शिकारी|कबीला)/.test(t);
     var hasWoman = /(woman|girl|mother|wife|स्त्री|मुलगी|आई|बायको|महिला)/.test(t);
     var hasKid = /(child|kid|boy|son|मुलगा|बाळ|मूल|बच्चा)/.test(t);
     var hasElder = /(chief|elder|old|wise|प्रमुख|वृद्ध|आजोबा|म्हातारा)/.test(t);
@@ -149,7 +149,7 @@ const ENGINE_JS = `
     var emotion = 'neutral';
     if (/(scared|fear|afraid|silent|quiet|शांत|घाबर|भीती|डर)/.test(t)) emotion = 'scared';
     else if (/(attack|fight|roar|angry|hunt|हल्ला|गर्जना|रागाने|शिकार)/.test(t)) emotion = 'angry';
-    else if (/(happy|dance|celebrate|joy|sweet|आनंद|नाच|खुश|गोड)/.test(t)) emotion = 'happy';
+    else if (/(happy|dance|celebrate|joy|sweet|like|आनंद|नाच|खुश|गोड|आवडला)/.test(t)) emotion = 'happy';
 
     return {
       hasCave: hasCave,
@@ -176,7 +176,7 @@ const ENGINE_JS = `
     };
   }
 
-  // 2. Hand-Drawn Stone Age & Dinosaur Illustration Engine
+  // 2. Ultra-Detailed Stone Age & Dinosaur Illustration Engine
   function drawStoneAgeScene(ctx, w, h, sc, p, shot) {
     ctx.save();
     var zoom = 1.0 + (shot === 0 ? p * 0.09 : (shot === 1 ? (1 - p) * 0.09 : 0.06));
@@ -185,7 +185,7 @@ const ENGINE_JS = `
     ctx.scale(zoom, zoom);
     ctx.translate(-w / 2, -h / 2);
 
-    // 1. Prehistoric Sky (Blood Red Moon Night / Dark Jungle Night / Amber Prehistoric Day)
+    // 1. Prehistoric Sky
     var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
     if (sc.isRedMoon) {
       bgGrad.addColorStop(0, '#090306');
@@ -195,6 +195,10 @@ const ENGINE_JS = `
       bgGrad.addColorStop(0, '#050811');
       bgGrad.addColorStop(0.55, '#111827');
       bgGrad.addColorStop(1, '#1c1917');
+    } else if (sc.hasRain) {
+      bgGrad.addColorStop(0, '#334155');
+      bgGrad.addColorStop(0.55, '#64748b');
+      bgGrad.addColorStop(1, '#94a3b8');
     } else {
       bgGrad.addColorStop(0, '#fef3c7');
       bgGrad.addColorStop(0.55, '#fdba74');
@@ -234,7 +238,6 @@ const ENGINE_JS = `
     ctx.fill();
     ctx.stroke();
 
-    // Glowing Lava Crater if Volcano
     if (sc.hasVolcano) {
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
@@ -245,7 +248,7 @@ const ENGINE_JS = `
       ctx.fill();
     }
 
-    // 4. Prehistoric Jungle Trees / Ferns
+    // 4. Prehistoric Jungle Trees
     [w * 0.10, w * 0.90].forEach(function(tx) {
       ctx.fillStyle = '#451a03';
       ctx.lineWidth = 3.5;
@@ -267,7 +270,7 @@ const ENGINE_JS = `
       ctx.stroke();
     });
 
-    // 5. Earth / Jungle Floor & Prehistoric River
+    // 5. Jungle Floor & Prehistoric River
     ctx.fillStyle = sc.isNight ? '#141914' : '#3f6212';
     ctx.lineWidth = 4;
     ctx.fillRect(-30, h * 0.62, w + 60, h * 0.42);
@@ -298,7 +301,6 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Dark Cave Entrance
       ctx.fillStyle = '#090d16';
       ctx.beginPath();
       ctx.arc(caveX, caveY, 48, Math.PI, 0);
@@ -307,7 +309,7 @@ const ENGINE_JS = `
       ctx.stroke();
     }
 
-    // 7. Ultra-Detailed Caveman / Cavewoman Character (Muscular Anatomy, Headband, Bone Necklace, Torch Glow)
+    // 7. Ultra-Detailed Caveman / Cavewoman Character
     function drawCaveman(cx, cy, role, walkPhase, isTalking, weapon, emo) {
       ctx.save();
       var baseScale = (w > h ? 1.24 : 1.08);
@@ -325,7 +327,7 @@ const ENGINE_JS = `
       ctx.fillRect(cx - 8, cy - 42, 16, 15);
       ctx.strokeRect(cx - 8, cy - 42, 16, 15);
 
-      // Muscular Tapered Legs + Leather Ankle Wraps
+      // Muscular Tapered Legs
       ctx.fillStyle = skinCol;
       ctx.beginPath();
       ctx.moveTo(cx - 20, cy + 32 + legSwing);
@@ -353,7 +355,7 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Broad-Shouldered Leopard Pelt Tunic (वाघाच्या कातडीचे कपडे)
+      // Leopard Pelt Tunic
       ctx.fillStyle = '#ea580c';
       ctx.beginPath();
       ctx.moveTo(cx - 28, cy - 30);
@@ -367,7 +369,6 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Dark Leopard Spots
       ctx.fillStyle = '#451a03';
       [[-12, -8], [9, 2], [-13, 16], [11, 20], [0, 9]].forEach(function(sp) {
         ctx.beginPath();
@@ -375,7 +376,7 @@ const ENGINE_JS = `
         ctx.fill();
       });
 
-      // Tribal Bone / Tooth Necklace
+      // Tribal Bone Necklace
       ctx.strokeStyle = '#fef9c3';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -406,7 +407,7 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Weapon: Stone Spear OR Glowing Torch
+      // Weapons & Props: Stone Spear / Torch / Coconut Bowl / Fresh Fruit
       if (weapon === 'spear') {
         ctx.strokeStyle = '#78350f';
         ctx.lineWidth = 4.5;
@@ -426,7 +427,6 @@ const ENGINE_JS = `
         ctx.stroke();
       } else if (weapon === 'torch') {
         var txFlame = cx + 38, tyFlame = cy - 34 - Math.sin(p * 26) * 3;
-        // Warm Fire Light Aura
         var fGlow = ctx.createRadialGradient(txFlame, tyFlame, 4, txFlame, tyFlame, 55);
         fGlow.addColorStop(0, 'rgba(251, 146, 60, 0.45)');
         fGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
@@ -453,16 +453,13 @@ const ENGINE_JS = `
         ctx.beginPath();
         ctx.arc(txFlame, tyFlame, 5.5, 0, Math.PI * 2);
         ctx.fill();
-      }
-
       } else if (weapon === 'bowl' || weapon === 'fruit') {
-        // Holding Coconut/Stone Bowl of Juice OR Fresh Fruit!
         ctx.fillStyle = weapon === 'bowl' ? '#78350f' : '#ef4444';
         ctx.beginPath();
         if (weapon === 'bowl') {
-          ctx.arc(cx + 33, cy + 20 + armSwing, 11, 0, Math.PI);
+          ctx.arc(cx + 33, cy + 20 - armSwing, 12, 0, Math.PI);
         } else {
-          ctx.arc(cx + 33, cy + 18 + armSwing, 9, 0, Math.PI * 2);
+          ctx.arc(cx + 33, cy + 18 - armSwing, 9, 0, Math.PI * 2);
         }
         ctx.fill();
         ctx.stroke();
@@ -481,7 +478,7 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Spiky Wild Prehistoric Hair (Not round Mickey ears!)
+      // Spiky Wild Prehistoric Hair
       ctx.fillStyle = role === 'elder' ? '#e2e8f0' : '#090d16';
       ctx.beginPath();
       ctx.moveTo(cx - 24, cy - 68);
@@ -501,7 +498,7 @@ const ENGINE_JS = `
       ctx.fillRect(cx - 23, cy - 76, 46, 5);
       ctx.strokeRect(cx - 23, cy - 76, 46, 5);
 
-      // Rugged Beard for Caveman
+      // Rugged Beard
       if (role !== 'woman' && role !== 'kid') {
         ctx.fillStyle = role === 'elder' ? '#e2e8f0' : '#1c1917';
         ctx.beginPath();
@@ -513,7 +510,7 @@ const ENGINE_JS = `
         ctx.stroke();
       }
 
-      // Expressive Eyebrows & Almond Eyes
+      // Eyebrows & Almond Eyes
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(cx - 15, cy - 68);
@@ -545,35 +542,33 @@ const ENGINE_JS = `
       var mOpen = isTalking ? Math.abs(Math.sin(p * 38)) * 3.8 : 1;
       ctx.fillStyle = '#991b1b';
       ctx.beginPath();
-      ctx.ellipse(cx, cy - 45, 5.5, 1.8 + mOpen, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy - 45, emo === 'happy' ? 7.5 : 5.5, 1.8 + mOpen, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       ctx.restore();
     }
 
-    // 8. Render Tribe / Cavemen + Floating Red-Eyed Shadow Spirit
+    // 8. Render Tribe / Cavemen
+    var wpn = sc.hasDrink ? 'bowl' : (sc.hasFruits ? 'fruit' : (sc.isNight || sc.hasFire ? 'torch' : 'spear'));
     if (sc.hasTribe) {
-      drawCaveman(w * 0.24, h * 0.56 + Math.sin(p * 14) * 2, 'man', p * 12, true, 'spear', sc.emotion);
-      drawCaveman(w * 0.46, h * 0.57 + Math.cos(p * 14) * 2, 'woman', p * 10, false, 'torch', sc.emotion);
+      drawCaveman(w * 0.24, h * 0.56 + Math.sin(p * 14) * 2, 'man', p * 12, true, wpn, sc.emotion);
+      drawCaveman(w * 0.46, h * 0.57 + Math.cos(p * 14) * 2, 'woman', p * 10, false, sc.hasFruits ? 'fruit' : null, sc.emotion);
       drawCaveman(w * 0.66, h * 0.58 + Math.sin(p * 14) * 2, 'kid', p * 14, false, null, sc.emotion);
     } else {
-      var hx = (sc.hasDino || sc.hasMammoth || sc.hasTiger || sc.hasShadow) ? w * 0.32 : w * 0.42;
-      var wpn = sc.hasDrink ? 'bowl' : (sc.hasFruits ? 'fruit' : (sc.isNight || sc.hasFire ? 'torch' : 'spear'));
+      var hx = (sc.hasDino || sc.hasMammoth || sc.hasTiger || sc.hasShadow || sc.hasPit || sc.hasFruits) ? w * 0.30 : w * 0.42;
       drawCaveman(hx, h * 0.56 + Math.sin(p * 16) * 3, sc.hasElder ? 'elder' : 'man', p * 18, true, wpn, sc.emotion);
       if (sc.hasWoman || sc.hasKid) {
         drawCaveman(w * 0.58, h * 0.57, sc.hasKid ? 'kid' : 'woman', p * 16, false, null, sc.emotion);
       }
     }
 
-    // 8B. Floating Shadow Spirit with Glowing Red Eyes (ती सावली हवेत तरंगत जवळ आली + लाल डोळे!)
+    // 8B. Floating Shadow Spirit with Glowing Red Eyes
     if (sc.hasShadow) {
       var sx = w * 0.64 - p * 35;
       var sy = h * 0.46 + Math.sin(p * 16) * 10;
       ctx.save();
       ctx.globalAlpha = 0.88;
-
-      // Dark Ethereal Shadow Aura
       var sGrad = ctx.createRadialGradient(sx, sy, 10, sx, sy, 75);
       sGrad.addColorStop(0, 'rgba(9, 13, 22, 0.92)');
       sGrad.addColorStop(1, 'rgba(9, 13, 22, 0)');
@@ -582,7 +577,6 @@ const ENGINE_JS = `
       ctx.arc(sx, sy, 75, 0, Math.PI * 2);
       ctx.fill();
 
-      // Flowing Shadow Silhouette
       ctx.fillStyle = '#090d16';
       ctx.beginPath();
       ctx.arc(sx, sy - 38, 22, 0, Math.PI * 2);
@@ -594,7 +588,6 @@ const ENGINE_JS = `
       ctx.closePath();
       ctx.fill();
 
-      // Two Glowing Red Eyes in the Dark!
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
       ctx.ellipse(sx - 8, sy - 40, 4.5, 2.8, 0.2, 0, Math.PI * 2);
@@ -603,13 +596,11 @@ const ENGINE_JS = `
       ctx.restore();
     }
 
-    // 9. Giant T-Rex Dinosaur (डायनासोर)
+    // 9. Giant T-Rex Dinosaur
     if (sc.hasDino) {
       var dx = w * 0.68, dy = h * 0.52 + Math.sin(p * 14) * 5;
       ctx.lineWidth = 4;
       ctx.fillStyle = '#15803d';
-
-      // Long Tail
       ctx.beginPath();
       ctx.moveTo(dx + 24, dy + 10);
       ctx.quadraticCurveTo(dx + 75, dy + 2, dx + 95, dy - 18 + Math.sin(p * 16) * 8);
@@ -618,33 +609,29 @@ const ENGINE_JS = `
       ctx.fill();
       ctx.stroke();
 
-      // Heavy Dino Legs
       var dLeg = Math.sin(p * 18) * 6;
       ctx.fillRect(dx - 12, dy + 24 + dLeg, 16, 44);
       ctx.strokeRect(dx - 12, dy + 24 + dLeg, 16, 44);
       ctx.fillRect(dx + 12, dy + 24 - dLeg, 16, 44);
       ctx.strokeRect(dx + 12, dy + 24 - dLeg, 16, 44);
 
-      // Dino Torso & Neck
       ctx.beginPath();
       ctx.ellipse(dx + 6, dy + 8, 34, 26, -0.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Giant T-Rex Head & Roaring Jaw with Sharp Teeth
       ctx.fillRect(dx - 44, dy - 46, 48, 24);
       ctx.strokeRect(dx - 44, dy - 46, 48, 24);
       ctx.fillRect(dx - 40, dy - 18 + Math.abs(Math.sin(p * 20)) * 6, 40, 11);
       ctx.strokeRect(dx - 40, dy - 18 + Math.abs(Math.sin(p * 20)) * 6, 40, 11);
 
-      // Fierce Yellow Eye
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
       ctx.arc(dx - 14, dy - 36, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 10. Prehistoric Woolly Mammoth (मॅमथ / हत्ती)
+    // 10. Prehistoric Woolly Mammoth
     if (sc.hasMammoth) {
       var mx = w * 0.70, my = h * 0.56;
       ctx.lineWidth = 4;
@@ -657,7 +644,6 @@ const ENGINE_JS = `
       ctx.ellipse(mx, my, 42, 30, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Trunk & Curved Ivory Tusks
       ctx.strokeStyle = '#57534e';
       ctx.lineWidth = 12;
       ctx.beginPath();
@@ -673,7 +659,7 @@ const ENGINE_JS = `
       ctx.strokeStyle = '#090d16';
     }
 
-    // 11. Prehistoric Saber-Tooth Tiger / Jungle Animal
+    // 11. Prehistoric Saber-Tooth Tiger
     if (sc.hasTiger && !sc.hasDino) {
       var txPos = w * 0.72 + Math.sin(p * 12) * 12, tyPos = h * 0.64;
       ctx.lineWidth = 3.5;
@@ -684,7 +670,6 @@ const ENGINE_JS = `
       ctx.arc(txPos - 26, tyPos - 14, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Saber teeth
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.moveTo(txPos - 34, tyPos - 6);
@@ -693,19 +678,17 @@ const ENGINE_JS = `
       ctx.fill();
     }
 
-    // 11B. Stone Pit & Fermenting Colorful Fruits (खड्डा आणि फळे / किण्वन)
+    // 11B. Stone Pit & Fermenting Colorful Fruits (खड्डा, फळे, द्राक्षे आणि किण्वन बुडबुडे)
     if (sc.hasPit || sc.hasFruits) {
       var px = w * 0.68, py = h * 0.72;
       ctx.lineWidth = 3.5;
-      // Dark Earth Pit Oval
       ctx.fillStyle = '#292524';
       ctx.beginPath();
       ctx.ellipse(px, py, 56, 22, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Colorful Fruits (Apples, Mangoes, Berries) inside Pit or on Ground
-      var fruitCols = ['#ef4444', '#f59e0b', '#84cc16', '#ec4899', '#eab308'];
+      var fruitCols = ['#ef4444', '#f59e0b', '#84cc16', '#a855f7', '#eab308'];
       for (var fi = 0; fi < 7; fi++) {
         ctx.fillStyle = fruitCols[fi % fruitCols.length];
         var fxItem = px - 30 + fi * 10;
@@ -716,9 +699,8 @@ const ENGINE_JS = `
         ctx.stroke();
       }
 
-      // Rising Fermentation Bubbles if Juice/Fermentation!
       if (sc.hasDrink) {
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.8)';
         for (var b = 0; b < 5; b++) {
           var byBub = py - 14 - ((p * 70 + b * 14) % 45);
           ctx.beginPath();
@@ -750,7 +732,7 @@ const ENGINE_JS = `
       ctx.strokeStyle = '#090d16';
     }
 
-    // 12. Crackling Stone-Circle Campfire (शेकोटी)
+    // 12. Crackling Campfire
     if (sc.hasFire) {
       var fx = sc.hasCave ? w * 0.56 : w * 0.84;
       var fy = h * 0.72;
@@ -929,7 +911,8 @@ const ENGINE_JS = `
       var voiceLang = voiceCfg[0];
       var voiceGender = voiceCfg[1];
       var secPerScene = parseInt(document.getElementById('secSelect').value, 10) || 8;
-      var targetSec = parseInt(document.getElementById('targetMinSelect').value, 10) || 64;
+      var rawTarget = parseInt(document.getElementById('targetMinSelect').value, 10);
+      var targetSec = isNaN(rawTarget) ? 64 : rawTarget;
       var sarvamKey = document.getElementById('sarvamKey').value.trim();
 
       var subCanvas = document.getElementById('subCanvas');
@@ -937,7 +920,7 @@ const ENGINE_JS = `
       if (ratio === '9:16') { subCanvas.width = 480; subCanvas.height = 854; }
       else { subCanvas.width = 854; subCanvas.height = 480; }
 
-      var raw = story.split(/[.!?।\\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
+      var raw = story.split(/[.!?।\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
       var baseLines = raw.length ? raw : [story];
       var storyIsNight = /(night|dark|midnight|moon|amavasya|red moon|रात्र|रात्री|अंधार|काळोख|अमावस्या|अमावस्येच्या|लाल चंद्र|रात)/i.test(story);
       var timeline = buildTimeline(baseLines, secPerScene, targetSec);
