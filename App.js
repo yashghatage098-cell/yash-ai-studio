@@ -20,17 +20,17 @@ const HTML_PAGE = `<!DOCTYPE html>
   .card { background: #1c1917; border: 1px solid #292524; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   label { display: block; font-size: 12px; color: #d6d3d1; margin-bottom: 6px; font-weight: 600; }
   textarea, input { width: 100%; background: #292524; color: #fff; border: 1px solid #44403c; border-radius: 10px; padding: 10px; font-size: 13px; }
-  textarea { height: 115px; font-size: 14px; line-height: 1.4; }
+  textarea { height: 110px; font-size: 14px; line-height: 1.4; }
   .row { display: flex; gap: 10px; margin-top: 10px; }
   .col { flex: 1; }
   select { width: 100%; padding: 10px; background: #292524; color: #fff; border: 1px solid #44403c; border-radius: 10px; font-size: 13px; }
-  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; margin-top: 10px; cursor: pointer; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; margin-top: 10px; }
   .btn-primary { background: linear-gradient(135deg, #d97706, #b45309); color: #fff; }
   .btn-danger { background: #dc2626; color: #fff; display: none; }
   .btn-success { background: #16a34a; color: #fff; }
   .status { margin-top: 10px; font-size: 13px; color: #fbbf24; text-align: center; font-weight: bold; }
   .stage { position: relative; width: 100%; display: flex; justify-content: center; margin-top: 10px; }
-  .canvas-box { position: relative; border-radius: 12px; overflow: hidden; border: 2px solid #f59e0b; background: #0c0a09; }
+  .canvas-box { position: relative; border-radius: 12px; overflow: hidden; border: 2px solid #f59e0b; background: #1c1917; }
   canvas { display: block; max-width: 100%; height: auto; }
   .scene-item { background: #292524; padding: 8px 10px; border-radius: 8px; font-size: 12px; border-left: 3px solid #f59e0b; margin-top: 8px; }
 </style>
@@ -38,11 +38,11 @@ const HTML_PAGE = `<!DOCTYPE html>
 <body>
   <div class="header">
     <h1>🎬 YASH 3D Stone Age Cinema Studio</h1>
-    <p>3D Pixar-Style आदिमानव • दगडी चबुतरा • वाफाळणारे अन्न • डायनासोर • 100% Offline</p>
+    <p>3D Pixar-Style आदिमानव • दगडी चबुतरा • वाफाळणारे अन्न • डायनासोर</p>
   </div>
   <div class="card">
     <label>१. तुमची अश्मयुगाची / डायनासोरची स्टोरी इथे पेस्ट करा:</label>
-    <textarea id="storyInput" placeholder="उदा. हजारो वर्षांपूर्वी अश्मयुगाच्या काळात आदिमानवांनी दगडावर वाफाळणारे बटाटे आणि फळे शिजवण्याची कला शोधली..."></textarea>
+    <textarea id="storyInput" placeholder="उदा. हजारो वर्षांपूर्वी अश्मयुगाच्या काळात आदिमानवांनी दगडावर वाफाळणारे बटाटे आणि फळे शिजवण्याची कला शोधली."></textarea>
 
     <div class="row">
       <div class="col">
@@ -85,12 +85,12 @@ const HTML_PAGE = `<!DOCTYPE html>
 
     <div style="margin-top: 10px;">
       <label>६. Sarvam AI Voice Key (ऐच्छिक):</label>
-      <input id="sarvamKey" type="password" placeholder="रिकामे ठेवले तरी इनबिल्ट व्हॉइस + आदिवासी म्युझिक चालेल" />
+      <input id="sarvamKey" type="password" placeholder="रिकामे ठेवले तरी इनबिल्ट व्हॉइस + म्युझिक चालेल" />
     </div>
 
-    <button class="btn btn-primary" id="genBtn" onclick="startStoneAgeVideo()">🎬 3D अश्मयुग व्हिडिओ तयार करा (Zero Limit)</button>
-    <button class="btn btn-danger" id="stopBtn" onclick="stopStoneAgeVideo()">⏹️ थांबवा / रिसेट करा</button>
-    <div class="status" id="statusText">✅ 3D Pixar-Style Stone Age Engine रेडी!</div>
+    <button class="btn btn-primary" id="genBtn" type="button">🎬 3D अश्मयुग व्हिडिओ तयार करा (Zero Limit)</button>
+    <button class="btn btn-danger" id="stopBtn" type="button">⏹️ थांबवा / रिसेट करा</button>
+    <div class="status" id="statusText">⏳ इंजिन लोड होत आहे...</div>
   </div>
 
   <div class="card">
@@ -100,7 +100,7 @@ const HTML_PAGE = `<!DOCTYPE html>
         <canvas id="outCanvas" width="360" height="640"></canvas>
       </div>
     </div>
-    <button class="btn btn-success" id="saveBtn" onclick="saveStoneAgeVideo()">⬇️ व्हिडिओ गॅलरीमध्ये डाउनलोड / सेव्ह करा</button>
+    <button class="btn btn-success" id="saveBtn" type="button">⬇️ व्हिडिओ गॅलरीमध्ये डाउनलोड / सेव्ह करा</button>
     <div id="scenesBox"></div>
   </div>
 
@@ -114,7 +114,7 @@ const HTML_PAGE = `<!DOCTYPE html>
   }
 
   function analyzeStoneAgeLine(text) {
-    var t = " " + text.toLowerCase().replace(/[.,!?।()]/g, " ") + " ";
+    var t = " " + text.toLowerCase() + " ";
     var hasFood = /(food|potato|potatoes|cook|cooked|fire|eat|fruit|fruits|feast|discover|बटाटे|अन्न|फळे|शिजव|आग|खाऊ|रस|चव|शोध)/.test(t);
     var hasCave = /(cave|shelter|rock|guha|गुहा|गुहेत|कंदरा)/.test(t);
     var hasDino = /(dino|dinosaur|trex|monster|beast|डायनासोर|डायनोसॉर|राक्षस)/.test(t);
@@ -143,7 +143,6 @@ const HTML_PAGE = `<!DOCTYPE html>
     var bob = Math.sin(f * 0.16 + (variant === 'curly' ? 1.5 : 0)) * 4;
     cy += bob;
 
-    // 3D Shaded Skin & Fur Gradients
     var skinGrad = ctx.createRadialGradient(cx - 8, cy - 64, 5, cx, cy - 58, 32);
     skinGrad.addColorStop(0, '#f3c19d');
     skinGrad.addColorStop(0.7, '#d99668');
@@ -154,14 +153,12 @@ const HTML_PAGE = `<!DOCTYPE html>
     furGrad.addColorStop(0, furColor[0]);
     furGrad.addColorStop(1, furColor[1]);
 
-    // Muscular 3D Legs
+    // Legs
     ctx.fillStyle = '#c98557';
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(cx - 20, cy + 32, 14, 48, 7) : ctx.fillRect(cx - 20, cy + 32, 14, 48);
-    ctx.roundRect ? ctx.roundRect(cx + 6, cy + 32, 14, 48, 7) : ctx.fillRect(cx + 6, cy + 32, 14, 48);
-    ctx.fill();
+    ctx.fillRect(cx - 20, cy + 32, 14, 48);
+    ctx.fillRect(cx + 6, cy + 32, 14, 48);
 
-    // Fur Tunic Body (Pixar Croods Style)
+    // Fur Tunic Body
     ctx.fillStyle = furGrad;
     ctx.beginPath();
     ctx.moveTo(cx - 28, cy - 28);
@@ -188,7 +185,7 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.quadraticCurveTo(cx, cy + 16, cx + 28, cy + 12);
     ctx.stroke();
 
-    // 3D Arms
+    // Arms
     var armWave = Math.sin(f * 0.14) * 5;
     ctx.strokeStyle = '#d49063';
     ctx.lineWidth = 13;
@@ -200,7 +197,7 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.quadraticCurveTo(cx + 44, cy + 6, cx + 32, cy + 24 - armWave);
     ctx.stroke();
 
-    // 3D Pixar-Style Head
+    // Head
     ctx.fillStyle = skinGrad;
     ctx.beginPath();
     ctx.ellipse(cx, cy - 60, 26, 30, 0, 0, Math.PI * 2);
@@ -235,7 +232,7 @@ const HTML_PAGE = `<!DOCTYPE html>
       ctx.fill();
     }
 
-    // Expressive Big Cartoon Eyes
+    // Eyes
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.ellipse(cx - 9, cy - 64, 6.5, 7.5, 0, 0, Math.PI * 2);
@@ -254,7 +251,7 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.arc(cx + 7, cy - 66, 1.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Signature Big Pixar Nose
+    // Big Pixar Nose
     var noseGrad = ctx.createRadialGradient(cx - 2, cy - 56, 2, cx, cy - 54, 11);
     noseGrad.addColorStop(0, '#f5c7a3');
     noseGrad.addColorStop(1, '#b56e43');
@@ -263,7 +260,7 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.ellipse(cx, cy - 54, 9.5, 7.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Handlebar Mustache for Tall Caveman
+    // Mustache
     if (variant === 'tall') {
       ctx.fillStyle = '#1c1917';
       ctx.beginPath();
@@ -275,7 +272,7 @@ const HTML_PAGE = `<!DOCTYPE html>
       ctx.fill();
     }
 
-    // Happy / Talking Mouth
+    // Mouth
     var mOpen = isTalking ? Math.abs(Math.sin(f * 0.35)) * 5 : (variant === 'curly' ? 4.5 : 2);
     ctx.fillStyle = variant === 'curly' ? '#ffffff' : '#7f1d1d';
     ctx.beginPath();
@@ -293,7 +290,6 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.scale(zoom, zoom);
     ctx.translate(-w / 2, -h / 2);
 
-    // 1. Lush Prehistoric Jungle Background
     var sky = ctx.createLinearGradient(0, 0, 0, h);
     if (sc.isNight) {
       sky.addColorStop(0, '#090d16');
@@ -307,14 +303,12 @@ const HTML_PAGE = `<!DOCTYPE html>
     ctx.fillStyle = sky;
     ctx.fillRect(-30, -30, w + 60, h + 60);
 
-    // Soft Sunbeams
     var beam = ctx.createRadialGradient(w * 0.5, h * 0.15, 10, w * 0.5, h * 0.35, w * 0.75);
     beam.addColorStop(0, sc.isNight ? 'rgba(148,163,184,0.18)' : 'rgba(254,240,138,0.28)');
     beam.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = beam;
     ctx.fillRect(0, 0, w, h);
 
-    // Lush 3D Foliage Canopy
     [
       [w * 0.15, h * 0.22, 85, '#14532d'],
       [w * 0.45, h * 0.16, 95, '#3f6212'],
@@ -330,14 +324,12 @@ const HTML_PAGE = `<!DOCTYPE html>
       ctx.fill();
     });
 
-    // 2. Jungle Ground
     var gnd = ctx.createLinearGradient(0, h * 0.58, 0, h);
     gnd.addColorStop(0, '#4d5d3b');
     gnd.addColorStop(1, '#292524');
     ctx.fillStyle = gnd;
     ctx.fillRect(-30, h * 0.58, w + 60, h * 0.45);
 
-    // 3. Stone Cave if mentioned
     if (sc.hasCave) {
       ctx.fillStyle = '#44403c';
       ctx.beginPath();
@@ -349,27 +341,21 @@ const HTML_PAGE = `<!DOCTYPE html>
       ctx.fill();
     }
 
-    // 4. The 3 Iconic Pixar-Style Cavemen!
     drawPixar3DCaveman(ctx, w * 0.23, h * 0.52, 'tall', f, true);
     drawPixar3DCaveman(ctx, w * 0.52, h * 0.55, 'curly', f, false);
     drawPixar3DCaveman(ctx, w * 0.80, h * 0.53, 'bun', f, false);
 
-    // 5. Stone Altar Table + Golden Baked Potatoes + Rising Steam!
     if (sc.hasFood && !sc.hasDino) {
       var tx = w * 0.52, ty = h * 0.66;
-      // Stacked Stone Slabs
       [
         [tx - 48, ty + 24, 96, 20, '#57534e'],
         [tx - 54, ty + 8, 108, 18, '#78716c'],
         [tx - 64, ty - 8, 128, 18, '#a8a29e']
       ].forEach(function(st) {
         ctx.fillStyle = st[4];
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(st[0], st[1], st[2], st[3], 9) : ctx.fillRect(st[0], st[1], st[2], st[3]);
-        ctx.fill();
+        ctx.fillRect(st[0], st[1], st[2], st[3]);
       });
 
-      // Pile of Golden Steaming Potatoes / Fruits
       [
         [-34, -14], [-16, -15], [2, -14], [20, -15], [36, -13],
         [-22, -25], [-4, -27], [14, -25], [-8, -36], [8, -35]
@@ -384,7 +370,6 @@ const HTML_PAGE = `<!DOCTYPE html>
         ctx.fill();
       });
 
-      // Rising Steam Wisps
       for (var s = 0; s < 6; s++) {
         var sy = ty - 42 - ((f * 1.8 + s * 18) % 75);
         var sx = tx - 25 + s * 10 + Math.sin(f * 0.1 + s) * 8;
@@ -395,7 +380,6 @@ const HTML_PAGE = `<!DOCTYPE html>
       }
     }
 
-    // 6. 3D-Shaded Dinosaur if mentioned
     if (sc.hasDino) {
       var dx = w * 0.72 - p * 35, dy = h * 0.56;
       ctx.fillStyle = '#15803d';
@@ -409,7 +393,6 @@ const HTML_PAGE = `<!DOCTYPE html>
       ctx.fill();
     }
 
-    // 7. Rain Streaks if mentioned
     if (sc.hasRain) {
       ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
       ctx.lineWidth = 2;
@@ -451,88 +434,65 @@ const HTML_PAGE = `<!DOCTYPE html>
         window.speechSynthesis.speak(u);
       }
     } catch (e) {}
-    if (window.ReactNativeWebView) {
-      window.ReactNativeWebView.postMessage(JSON.stringify({
-        type: 'SPEAK',
-        text: text,
-        lang: lang,
-        pitch: gender === 'female' ? 1.18 : 0.90
-      }));
-    }
+    try {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({
+          type: 'SPEAK',
+          text: text,
+          lang: lang,
+          pitch: gender === 'female' ? 1.18 : 0.90
+        }));
+      }
+    } catch (e) {}
   }
 
   function createTribalMusicEngine() {
-    var AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    var ctx = new AudioCtx();
-    var dest = ctx.createMediaStreamDestination();
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      var ctx = new AudioCtx();
+      var dest = ctx.createMediaStreamDestination();
+      return {
+        ctx: ctx,
+        dest: dest,
+        playSceneMusicAndVoice: async function(text, lang, gender, sarvamKey, durationSec, mood) {
+          try {
+            if (ctx.state === 'suspended') await ctx.resume();
+            var now = ctx.currentTime;
+            var cfg = {
+              horror: { notes: [82.4, 87.3, 73.4, 65.4, 82.4, 61.7], wave: 'sawtooth', vol: 0.06 },
+              action: { notes: [110.0, 146.8, 110.0, 164.8, 130.8, 196.0], wave: 'triangle', vol: 0.09 },
+              happy:  { notes: [196.0, 246.9, 293.7, 246.9, 293.7, 392.0], wave: 'triangle', vol: 0.075 }
+            }[mood || 'happy'];
 
-    return {
-      ctx: ctx,
-      dest: dest,
-      playSceneMusicAndVoice: async function(text, lang, gender, sarvamKey, durationSec, mood) {
-        try {
-          if (ctx.state === 'suspended') await ctx.resume();
-          var now = ctx.currentTime;
-          var cfg = {
-            horror: { notes: [82.4, 87.3, 73.4, 65.4, 82.4, 61.7], wave: 'sawtooth', vol: 0.06 },
-            action: { notes: [110.0, 146.8, 110.0, 164.8, 130.8, 196.0], wave: 'triangle', vol: 0.09 },
-            happy:  { notes: [196.0, 246.9, 293.7, 246.9, 293.7, 392.0], wave: 'triangle', vol: 0.075 }
-          }[mood || 'happy'];
-
-          var step = durationSec / cfg.notes.length;
-          cfg.notes.forEach(function(fq, idx) {
-            var osc = ctx.createOscillator();
-            var drum = ctx.createOscillator();
-            var g = ctx.createGain();
-            osc.type = cfg.wave;
-            drum.type = 'sine';
-            osc.frequency.setValueAtTime(fq, now + idx * step);
-            drum.frequency.setValueAtTime(65, now + idx * step);
-            drum.frequency.exponentialRampToValueAtTime(32, now + idx * step + 0.25);
-            g.gain.setValueAtTime(0.001, now + idx * step);
-            g.gain.linearRampToValueAtTime(cfg.vol, now + idx * step + 0.10);
-            g.gain.exponentialRampToValueAtTime(0.002, now + (idx + 1) * step);
-            osc.connect(g);
-            drum.connect(g);
-            g.connect(ctx.destination);
-            g.connect(dest);
-            osc.start(now + idx * step);
-            drum.start(now + idx * step);
-            osc.stop(now + (idx + 1) * step);
-            drum.stop(now + (idx + 1) * step);
-          });
-
-          if (sarvamKey && sarvamKey.length > 8) {
-            var res = await fetch("https://api.sarvam.ai/text-to-speech", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "api-subscription-key": sarvamKey },
-              body: JSON.stringify({
-                inputs: [text.slice(0, 480)],
-                target_language_code: lang,
-                speaker: gender === 'female' ? 'anushka' : 'abhilash',
-                model: "bulbul:v2",
-                pace: 1.0
-              })
+            var step = durationSec / cfg.notes.length;
+            cfg.notes.forEach(function(fq, idx) {
+              var osc = ctx.createOscillator();
+              var drum = ctx.createOscillator();
+              var g = ctx.createGain();
+              osc.type = cfg.wave;
+              drum.type = 'sine';
+              osc.frequency.setValueAtTime(fq, now + idx * step);
+              drum.frequency.setValueAtTime(65, now + idx * step);
+              drum.frequency.exponentialRampToValueAtTime(32, now + idx * step + 0.25);
+              g.gain.setValueAtTime(0.001, now + idx * step);
+              g.gain.linearRampToValueAtTime(cfg.vol, now + idx * step + 0.10);
+              g.gain.exponentialRampToValueAtTime(0.002, now + (idx + 1) * step);
+              osc.connect(g);
+              drum.connect(g);
+              g.connect(ctx.destination);
+              g.connect(dest);
+              osc.start(now + idx * step);
+              drum.start(now + idx * step);
+              osc.stop(now + (idx + 1) * step);
+              drum.stop(now + (idx + 1) * step);
             });
-            var json = await res.json();
-            if (json && json.audios && json.audios[0]) {
-              var bin = atob(json.audios[0]);
-              var buf = new Uint8Array(bin.length);
-              for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-              var audioBuf = await ctx.decodeAudioData(buf.buffer);
-              var src = ctx.createBufferSource();
-              src.buffer = audioBuf;
-              src.connect(ctx.destination);
-              src.connect(dest);
-              src.start(0);
-              return true;
-            }
-          }
-        } catch (e) {}
-        return false;
-      }
-    };
+          } catch (e) {}
+        }
+      };
+    } catch (e) {
+      return null;
+    }
   }
 
   function wrapLines(ctx, text, x, y, maxW, lineH) {
@@ -554,9 +514,11 @@ const HTML_PAGE = `<!DOCTYPE html>
   function stopStoneAgeVideo() {
     cancelRender = true;
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-    if (window.ReactNativeWebView) {
-      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'STOP_SPEAK' }));
-    }
+    try {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'STOP_SPEAK' }));
+      }
+    } catch (e) {}
     document.getElementById('genBtn').disabled = false;
     document.getElementById('stopBtn').style.display = 'none';
     setStatus('⏹️ थांबवले!');
@@ -587,7 +549,7 @@ const HTML_PAGE = `<!DOCTYPE html>
       if (ratio === '9:16') { outCanvas.width = 480; outCanvas.height = 854; }
       else { outCanvas.width = 854; outCanvas.height = 480; }
 
-      var raw = story.split(/[.!?।\n]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
+      var raw = story.split(/[.!?।]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 2; });
       var baseLines = raw.length ? raw : [story];
       var timeline = buildTimeline(baseLines, secPerScene, targetSec);
       var totalSeconds = timeline.length * secPerScene;
@@ -629,7 +591,7 @@ const HTML_PAGE = `<!DOCTYPE html>
         setStatus('🎬 3D सीन ' + (s + 1) + '/' + timeline.length + ' (' + ((s + 1) * secPerScene) + 's/' + totalSeconds + 's)...');
         speakClearVoice(lineText, voiceLang, voiceGender);
         if (audioEngine) {
-          await audioEngine.playSceneMusicAndVoice(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.mood);
+          audioEngine.playSceneMusicAndVoice(lineText, voiceLang, voiceGender, sarvamKey, secPerScene, sc.mood);
         }
 
         var totalFrames = secPerScene * fps;
@@ -685,6 +647,11 @@ const HTML_PAGE = `<!DOCTYPE html>
     };
     reader.readAsDataURL(finalBlob);
   }
+
+  document.getElementById('genBtn').addEventListener('click', startStoneAgeVideo);
+  document.getElementById('stopBtn').addEventListener('click', stopStoneAgeVideo);
+  document.getElementById('saveBtn').addEventListener('click', saveStoneAgeVideo);
+  setStatus('✅ 3D Pixar-Style Stone Age Engine रेडी! (JS Active)');
 </script>
 </body>
 </html>`;
