@@ -177,12 +177,14 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     var isWinter = /(winter|cold|snow|snowfall|freezing|shivering)/.test(t);
     var isNight = /(night|midnight|moon|shadow|ghost|spirit|scary|horror)/.test(t) || isRedMoon || isStarry;
 
+    var hasBikeRace = /(bike|racing|race|motorcycle|cycle|riding|speed|fast cart)/.test(t);
     var hasIslandLanding = /(landing their wooden|new island beach|island beach|beach and lighting)/.test(t);
     var hasOceanHorizon = /(tropical island|appearing on the horizon|sandy beach looking out|vast blue ocean)/.test(t);
     var hasRaftBuild = /(tying multiple wooden logs|make a large ocean raft|build a raft|building a raft)/.test(t);
     var hasOceanSail = /(wooden boats|sailing across|ocean waves|ocean raft)/.test(t);
     var sceneType = 'cave_tribe';
-    if (hasIslandLanding) sceneType = 'island_landing';
+    if (hasBikeRace) sceneType = 'stone_bike_race';
+    else if (hasIslandLanding) sceneType = 'island_landing';
     else if (hasRaftBuild) sceneType = 'raft_building';
     else if (hasOceanHorizon) sceneType = 'ocean_beach_view';
     else if (hasOceanSail) sceneType = 'raft_crossing';
@@ -1141,7 +1143,32 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     // ==========================================
     // ALL STORY SCENES (WOLF DOMESTICATION + WHEEL + FARMING + FIRE + DINOSAURS)
     // ==========================================
-    if (sc.sceneType === 'ocean_beach_view') {
+    if (sc.sceneType === 'stone_bike_race') {
+      // Stone Age Wooden Bike / Cart Racing with Spinning Wheels & Speed Dust!
+      var r1X = w * 0.25 + ((f * 7 + p * 180) % (w * 0.55));
+      var r2X = w * 0.18 + ((f * 8.2 + p * 210) % (w * 0.62));
+
+      // Speed Dust Clouds behind Racers
+      ctx.fillStyle = 'rgba(214, 211, 209, 0.45)';
+      ctx.beginPath();
+      ctx.arc(r1X - 45, h * 0.72, 14 + Math.sin(f * 0.5) * 4, 0, Math.PI * 2);
+      ctx.arc(r2X - 45, h * 0.76, 16 + Math.cos(f * 0.5) * 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Racer 1 Wooden Stone-Bike + Caveman
+      drawWoodenWheel(ctx, r1X - 24, h * 0.68, 18, f * 0.35);
+      drawWoodenWheel(ctx, r1X + 24, h * 0.68, 18, f * 0.35);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(r1X - 24, h * 0.68); ctx.lineTo(r1X, h * 0.56); ctx.lineTo(r1X + 24, h * 0.68); ctx.stroke();
+      drawPixar3DCaveman(ctx, r1X, h * 0.44, 'tall', f, null, 'push', 'happy', 'right');
+
+      // Racer 2 Wooden Stone-Bike + Caveman
+      drawWoodenWheel(ctx, r2X - 24, h * 0.73, 18, f * 0.40);
+      drawWoodenWheel(ctx, r2X + 24, h * 0.73, 18, f * 0.40);
+      ctx.beginPath(); ctx.moveTo(r2X - 24, h * 0.73); ctx.lineTo(r2X, h * 0.61); ctx.lineTo(r2X + 24, h * 0.73); ctx.stroke();
+      drawPixar3DCaveman(ctx, r2X, h * 0.49, 'curly', f, null, 'push', 'surprised', 'right');
+    } else if (sc.sceneType === 'ocean_beach_view') {
       var oSea = ctx.createLinearGradient(0, h * 0.48, 0, h * 0.76);
       oSea.addColorStop(0, '#0369a1');
       oSea.addColorStop(1, '#0284c7');
@@ -1892,9 +1919,55 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
   } catch (e) {}
 
   function buildOfflineTopicScript(topic) {
-    var tp = (topic || "").toLowerCase();
+    var raw = (topic || "Stone Age Adventure").trim();
+    var tp = raw.toLowerCase();
     var lines = [];
-    if (/(wolf|dog|landga|कुत्रा|लांडगा|मैत्री)/.test(tp)) {
+
+    if (/(bike|racing|race|motorcycle|cycle|car|speed|गाडी|रेस|बाईक)/.test(tp)) {
+      lines = [
+        "Ancient Stone Age inventors carving round wooden wheels and wooden frames outside a rocky cave at sunrise.",
+        "Two muscular Stone Age racers building fast wooden stone-bikes with strong wooden axles in the valley.",
+        "Excited prehistoric tribe gathering along the dusty valley track cheering for the big wooden bike race.",
+        "Two brave cavemen riding fast wooden stone-bikes racing side by side kicking up clouds of dust.",
+        "Steep rocky mountain hill as the wooden bike racers speed down fast over rough stones.",
+        "Heavy rain storm pouring down as the determined Stone Age racers keep riding across the muddy river.",
+        "A close neck-and-neck sprint toward the village campfire at golden sunset as the crowd cheers.",
+        "Happy Stone Age racing champion celebrating and dancing around the campfire under a starry night sky."
+      ];
+    } else if (/(horror|ghost|bhoot|scary|haunted|mystery|spirit|भूत|रहस्य|भीती)/.test(tp)) {
+      lines = [
+        "Dark midnight forest under a glowing red blood moon as cold mist covers the ancient Stone Age valley.",
+        "Scared Stone Age tribe sitting inside a dark rocky cave shivering near a dying campfire.",
+        "A brave muscular hunter holding a burning wooden torch walking cautiously into the dark misty woods.",
+        "Mysterious glowing red eyes and dark shadows watching from behind ancient trees at night.",
+        "A pack of wild gray wolves howling under the blood moon near the foggy mountain cliff.",
+        "Ancient Stone Age artist discovering strange glowing handprints painted inside a hidden dark cave.",
+        "The brave hunter lighting a huge bright campfire that chases the dark shadows away into the night.",
+        "Golden sunrise breaking over the peaceful valley as the relieved tribe celebrates together."
+      ];
+    } else if (/(king|war|battle|fight|sword|army|raja|युद्ध|लढाई|राजा)/.test(tp)) {
+      lines = [
+        "Early morning golden sunrise as a heroic muscular Stone Age leader stands proudly on a high mountain cliff.",
+        "Brave warriors sharpening sharp flint stone spears and wooden axes around a blazing campfire.",
+        "Prehistoric scouts hiding behind giant rocks signaling silently in the dense misty forest.",
+        "Two rival Stone Age tribes charging forward together in an intense battle across the rocky valley.",
+        "Brave hunters throwing stone spears and defending their village huts with fierce courage.",
+        "Prehistoric women applying green medicinal herbs to heal wounded warriors near the river.",
+        "Peaceful sunset gathering as the victorious leader raises his spear high above the valley.",
+        "Grand tribal feast with roasted meat and dancing around the campfire under a starry night sky."
+      ];
+    } else if (/(cricket|football|ball|game|play|sport|match|खेळ|मॅच)/.test(tp)) {
+      lines = [
+        "Sunny morning in the green Stone Age valley as young cavemen shape a round ball from tree vines and leather.",
+        "Muscular Stone Age players carving flat wooden bats outside their cave at golden sunrise.",
+        "Excited prehistoric tribe gathering on the grassy meadow to watch the first Stone Age ball game.",
+        "A brave caveman running fast and swinging a heavy wooden bat to hit the flying ball high.",
+        "Happy Stone Age players chasing the rolling ball across the field and cheering loudly.",
+        "A sudden rain shower cooling down the players as they laugh and splash near the blue river.",
+        "Prehistoric women bringing sweet wild fruits and clay bowls of refreshing berry juice at sunset.",
+        "Happy Stone Age champions dancing and celebrating together around the campfire at night."
+      ];
+    } else if (/(wolf|dog|landga|कुत्रा|लांडगा|मैत्री)/.test(tp)) {
       lines = [
         "Cold winter night in the ancient Stone Age valley with a glowing campfire outside a rocky cave.",
         "A pack of wild gray wolves watching the prehistoric tribe from the dark misty forest.",
@@ -1961,16 +2034,22 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
         "Happy tribe dancing and cheering around the blazing campfire under the starry night sky."
       ];
     } else {
-      lines = [
-        "Early morning golden sunrise in the ancient Stone Age valley as the tribe wakes up near a rocky cave.",
-        "Brave muscular Stone Age hunters walking quietly through the misty green forest with wooden spears.",
-        "Prehistoric women gathering sweet wild fruits and shaping clay pots near a sparkling blue river.",
-        "A sudden heavy rain storm with thunder as the tribe shelters inside their warm cave around a fire.",
-        "Prehistoric builders tying wooden logs together to cross the wide flowing river on a raft.",
-        "A brave hunter sharpening a flint stone spear near the glowing campfire at sunset.",
-        "Happy Stone Age tribe sharing roasted food and celebrating together under a starry night sky.",
+      // Dynamic custom topic weaver so ANY brand-new topic generates a fresh unique sequence!
+      var seedHash = raw.length * 7 + raw.charCodeAt(0);
+      var pool = [
+        "Golden sunrise over the ancient Stone Age valley as the tribe begins a new adventure about " + raw + ".",
+        "A brave muscular Stone Age thinker drawing plans in the dirt with a stick near a glowing campfire.",
+        "Prehistoric builders cutting fallen tree trunks with sharp stone axes and shaping wooden tools.",
+        "Two Stone Age explorers crossing a wide flowing blue river on a wooden log raft.",
+        "A sudden heavy rain storm with thunder as the tribe shelters inside a rocky cave painting on the wall.",
+        "Brave hunters walking through the misty green jungle with flint spears watching a giant mammoth.",
+        "Prehistoric women shaping clay pots and gathering sweet wild berries near the sparkling river.",
+        "Happy Stone Age tribe celebrating their great achievement of " + raw + " around the campfire at sunset.",
         "Heroic prehistoric leader standing proudly on a mountain cliff looking over the golden valley at sunrise."
       ];
+      for (var idxP = 0; idxP < 8; idxP++) {
+        lines.push(pool[(idxP + seedHash) % pool.length]);
+      }
     }
     return lines.join(String.fromCharCode(10));
   }
