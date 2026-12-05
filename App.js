@@ -168,8 +168,16 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     var isWinter = /(winter|cold|snow|snowfall|freezing|shivering)/.test(t);
     var isNight = /(night|midnight|moon|shadow|ghost|spirit|scary|horror)/.test(t) || isRedMoon || isStarry;
 
+    var hasIslandLanding = /(landing their wooden|new island beach|island beach|beach and lighting)/.test(t);
+    var hasOceanHorizon = /(tropical island|appearing on the horizon|sandy beach looking out|vast blue ocean)/.test(t);
+    var hasRaftBuild = /(tying multiple wooden logs|make a large ocean raft|build a raft|building a raft)/.test(t);
+    var hasOceanSail = /(wooden boats|sailing across|ocean waves|ocean raft)/.test(t);
     var sceneType = 'cave_tribe';
-    if (hasWolfFeed) sceneType = 'wolf_feed';
+    if (hasIslandLanding) sceneType = 'island_landing';
+    else if (hasRaftBuild) sceneType = 'raft_building';
+    else if (hasOceanHorizon) sceneType = 'ocean_beach_view';
+    else if (hasOceanSail) sceneType = 'raft_crossing';
+    else if (hasWolfFeed) sceneType = 'wolf_feed';
     else if (hasWolfPup) sceneType = 'wolf_pup_limp';
     else if (hasWolfPack) sceneType = 'wolf_pack_watch';
     else if (hasFireMeat) sceneType = 'fire_roasted_meat';
@@ -1124,7 +1132,77 @@ Happy Stone Age tribe carrying food back to their village under the sunset sky."
     // ==========================================
     // ALL STORY SCENES (WOLF DOMESTICATION + WHEEL + FARMING + FIRE + DINOSAURS)
     // ==========================================
-    if (sc.sceneType === 'raft_crossing') {
+    if (sc.sceneType === 'ocean_beach_view') {
+      var oSea = ctx.createLinearGradient(0, h * 0.48, 0, h * 0.76);
+      oSea.addColorStop(0, '#0369a1');
+      oSea.addColorStop(1, '#0284c7');
+      ctx.fillStyle = oSea;
+      ctx.fillRect(-30, h * 0.48, w + 60, h * 0.30);
+
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(w * 0.74, h * 0.50, 52, Math.PI, 0);
+      ctx.fill();
+
+      var sand = ctx.createLinearGradient(0, h * 0.72, 0, h);
+      sand.addColorStop(0, '#fcd34d');
+      sand.addColorStop(1, '#b45309');
+      ctx.fillStyle = sand;
+      ctx.fillRect(-30, h * 0.72, w + 60, h * 0.32);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 3;
+      for (var wv = 0; wv < 4; wv++) {
+        var wy = h * (0.54 + wv * 0.05) + Math.sin(f * 0.15 + wv) * 3;
+        ctx.beginPath();
+        ctx.moveTo(0, wy);
+        ctx.quadraticCurveTo(w * 0.5, wy - 6, w, wy);
+        ctx.stroke();
+      }
+
+      drawPixar3DCaveman(ctx, w * 0.26, h * 0.55, 'tall', f, 'spear', 'stand', 'surprised', 'right');
+      drawPixar3DCaveman(ctx, w * 0.48, h * 0.57, 'woman', f, null, 'signal', 'happy', 'right');
+    } else if (sc.sceneType === 'raft_building') {
+      var sandB = ctx.createLinearGradient(0, h * 0.62, 0, h);
+      sandB.addColorStop(0, '#f59e0b');
+      sandB.addColorStop(1, '#78350f');
+      ctx.fillStyle = sandB;
+      ctx.fillRect(-30, h * 0.62, w + 60, h * 0.42);
+
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(w * 0.32, h * 0.72, w * 0.38, 18);
+      ctx.strokeStyle = '#65a30d';
+      ctx.lineWidth = 4;
+      [0.38, 0.50, 0.62].forEach(function(vx) {
+        ctx.beginPath();
+        ctx.moveTo(w * vx, h * 0.70);
+        ctx.lineTo(w * vx, h * 0.80);
+        ctx.stroke();
+      });
+
+      drawPixar3DCaveman(ctx, w * 0.28, h * 0.54, 'tall', f, 'axe', 'farm', 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.72, h * 0.55, 'curly', f, null, 'draw', 'happy', 'down');
+    } else if (sc.sceneType === 'island_landing') {
+      var oSeaL = ctx.createLinearGradient(0, h * 0.48, 0, h * 0.70);
+      oSeaL.addColorStop(0, '#0284c7');
+      oSeaL.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = oSeaL;
+      ctx.fillRect(-30, h * 0.48, w + 60, h * 0.24);
+
+      var sandL = ctx.createLinearGradient(0, h * 0.66, 0, h);
+      sandL.addColorStop(0, '#fde047');
+      sandL.addColorStop(1, '#b45309');
+      ctx.fillStyle = sandL;
+      ctx.fillRect(-30, h * 0.66, w + 60, h * 0.38);
+
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.78, h * 0.68, 46, 14, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawPixar3DCaveman(ctx, w * 0.26, h * 0.54, 'tall', f, 'spear', 'dance', 'happy', 'right');
+      drawPixar3DCaveman(ctx, w * 0.64, h * 0.55, 'woman', f, null, 'dance', 'happy', 'right');
+    } else if (sc.sceneType === 'raft_crossing') {
       var rFull = ctx.createLinearGradient(0, h * 0.56, 0, h);
       rFull.addColorStop(0, '#0284c7');
       rFull.addColorStop(1, '#1e3a8a');
