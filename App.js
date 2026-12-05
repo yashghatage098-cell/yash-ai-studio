@@ -53,6 +53,13 @@ const HTML_PAGE = `<!DOCTYPE html>
         <option value="3d_toon">🎬 3D Toon Cinema (3D कॅरेक्टर्स + कार्टून आउटलाईन)</option>
       </select>
     </div>
+    <div style="margin-top: 10px;">
+      <label>🎨 व्हिडिओ स्टाईल मोड निवडा:</label>
+      <select id="studioModeSelect">
+        <option value="storybook" selected>✨ AI Illustrated Storybook (व्हायरल स्टोरी आर्ट + कॅमेरा मोशन)</option>
+        <option value="3d_toon">🎬 3D Toon Cinema (3D कॅरेक्टर्स + कार्टून आउटलाईन)</option>
+      </select>
+    </div>
     <div class="row">
       <div class="col">
         <label>२. व्हिडिओ साईज:</label>
@@ -724,6 +731,74 @@ const ENGINE_JS = `
         };
         recorder.start(500);
       } catch (e) { recorder = null; }
+
+      var studioMode = document.getElementById('studioModeSelect').value;
+
+      function buildScenePrompt(lineTxt, scInfo) {
+        var moodTag = scInfo.isNight ? "dark moonlit night, glowing full moon, campfire, mysterious shadows" : "warm golden lighting, rich Indian storybook illustration";
+        var worldTag = {
+          fort: "ancient Indian royal palace courtyard, warm oil lamps, ornate arches",
+          forest: "deep mystical Indian forest, twisted banyan trees, full moon in sky",
+          room: "traditional Indian wooden house room, warm lantern light",
+          temple: "ancient carved stone Indian temple, glowing diyas",
+          graveyard: "eerie midnight forest path, fog, glowing campfire, full moon",
+          city: "vibrant Indian town street, dramatic lighting",
+          water: "serene river bank at twilight, glowing reflections",
+          road_bike: "scenic highway at dusk, dramatic motion",
+          road_car: "dramatic city road, cinematic headlights"
+        }[scInfo.world] || "classic Indian folklore village, dramatic atmospheric art";
+        var charTag = scInfo.hasGhost ? "Indian king carrying mysterious spirit on shoulder, dramatic folklore art"
+                    : (scInfo.heroRole === 'king' ? "bearded Indian king in royal blue kurta and turban" : "expressive Indian character in traditional attire");
+        return encodeURIComponent("2D hand-drawn Indian folklore storybook illustration, bold black ink outlines, warm parchment and deep indigo palette, " + worldTag + ", " + charTag + ", " + moodTag + ", no text, no watermark, vertical composition");
+      }
+
+      function loadStoryArt(promptEncoded, w, h) {
+        return new Promise(function(resolve) {
+          var img = new Image();
+          img.crossOrigin = "anonymous";
+          var done = false;
+          img.onload = function() { if (!done) { done = true; resolve(img); } };
+          img.onerror = function() { if (!done) { done = true; resolve(null); } };
+          img.src = "https://image.pollinations.ai/prompt/" + promptEncoded + "?width=" + w + "&height=" + h + "&nologo=true&seed=" + Math.floor(Math.random() * 99999);
+          setTimeout(function() { if (!done) { done = true; resolve(null); } }, 8500);
+        });
+      }
+
+      function drawFallbackStoryArt(ctx, w, h, scInfo, p) {
+        var bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        if (scInfo.isNight) {
+          bgGrad.addColorStop(0, '#090d16');
+          bgGrad.addColorStop(0.6, '#1e293b');
+          bgGrad.addColorStop(1, '#0f172a');
+        } else {
+          bgGrad.addColorStop(0, '#fef3c7');
+          bgGrad.addColorStop(0.6, '#fde68a');
+          bgGrad.addColorStop(1, '#d97706');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Full Moon or Sun with soft halo
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(w * 0.68, h * 0.24, w * 0.16, 0, Math.PI * 2);
+        ctx.fillStyle = scInfo.isNight ? 'rgba(241, 245, 249, 0.85)' : 'rgba(245, 158, 11, 0.65)';
+        ctx.fill();
+        ctx.restore();
+
+        // Hand-drawn style archway / tree silhouettes with bold ink outlines
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 5;
+        ctx.fillStyle = scInfo.isNight ? '#111827' : '#92400e';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.72);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.64 - p * 12, w, h * 0.72);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
 
       var studioMode = document.getElementById('studioModeSelect').value;
 
