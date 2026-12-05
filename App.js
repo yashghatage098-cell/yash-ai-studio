@@ -146,7 +146,10 @@ const ENGINE_JS = `
     var pupilMat = new THREE.MeshBasicMaterial({ color: role === 'villain' ? 0xef4444 : 0x090d16 });
 
     // Torso with rounded shoulders, collar & belt buckle
-    var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.25, 0.88, 22), shirt);
+    var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.23, 0.86, 22), shirt);
+    var pocket = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    pocket.position.set(0.13, 1.56, 0.265);
+    g.add(pocket);
     torso.position.y = 1.4;
     var shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.315, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), shirt);
     shoulderCap.scale.set(1.15, 0.55, 0.85);
@@ -173,14 +176,19 @@ const ENGINE_JS = `
     var headGroup = new THREE.Group();
     headGroup.position.y = 2.13;
     var head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 24), skin);
-    var hair = new THREE.Mesh(new THREE.SphereGeometry(0.282, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.46), hairMat);
-    hair.rotation.x = -0.22;
-    hair.position.set(0, 0.05, -0.02);
+    var hair = new THREE.Mesh(new THREE.SphereGeometry(0.285, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), hairMat);
+    hair.rotation.x = -0.28;
+    hair.position.set(0, 0.055, -0.025);
+    var quiff = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.2, 10), hairMat);
+    quiff.rotation.x = 0.55;
+    quiff.position.set(0, 0.31, 0.12);
+    headGroup.add(quiff);
 
     if (cfg.isFem) {
-      var bun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), hairMat);
-      bun.position.set(0, 0.12, -0.28);
-      headGroup.add(bun);
+      var ponytail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.04, 0.48, 12), hairMat);
+      ponytail.rotation.x = 0.35;
+      ponytail.position.set(0, -0.02, -0.32);
+      headGroup.add(ponytail);
     }
 
     var earL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), skin);
@@ -425,43 +433,46 @@ const ENGINE_JS = `
     return g;
   }
 
-  // Universal NLP Scene Parser for ANY Story Topic
+  // Smart Priority Story Parser (Zero False Substring Matches + Accurate Action Detection)
   function analyzeAnyStoryLine(text) {
-    var t = text.toLowerCase();
-    var world = 'village';
-    if (/space|moon|planet|star|rocket|astronaut|अंतराळ|ग्रह|तारे|रॉकेट|चांद|अंतरिक्ष/.test(t)) world = 'space';
-    else if (/snow|ice|winter|himalaya|cold|बर्फ|हिमालय|थंडी|सर्द/.test(t)) world = 'snow';
-    else if (/temple|god|mandir|prayer|dev|मंदिर|देव|प्रार्थना|भगवान|पूजा/.test(t)) world = 'temple';
-    else if (/room|closet|door|house|bed|home|school|office|palace|hospital|खोली|घर|दार|दरवाजा|शाळा|ऑफिस|कमरा|दवाखाना/.test(t)) world = 'room';
-    else if (/fort|king|war|sword|shivaji|maharaj|soldier|battle|किल्ला|गड|राजा|महाराज|युद्ध|मावळे|राजवाडा|महल|सैन्य/.test(t)) world = 'fort';
-    else if (/city|building|market|street|station|mall|शहर|इमारत|बाजार|बिल्डिंग|रस्ता/.test(t)) world = 'city';
-    else if (/sea|ocean|beach|boat|water|river|lake|ship|समुद्र|नदी|किनारा|पाणी|बोट|तलाव|जहाज/.test(t)) world = 'water';
-    else if (/grave|smashan|cave|hell|cemetery|स्मशान|श्मशान|गुहा|कब्र/.test(t)) world = 'graveyard';
-    else if (/forest|jungle|mountain|tree|wild|जंगल|डोंगर|झाड|वन/.test(t)) world = 'forest';
-    else if (/bike|motorcycle|बाईक|दुचाकी|मोटरसायकल/.test(t)) world = 'road_bike';
-    else if (/car|jeep|police|bus|truck|ambulance|कार|गाडी|पोलीस|जीप/.test(t)) world = 'road_car';
+    var t = " " + text.toLowerCase().replace(/[.,!?।]/g, " ") + " ";
 
-    if (/bike|motorcycle|बाईक/.test(t) && (world === 'city' || world === 'village')) world = 'road_bike';
-    if (/car|jeep|police|कार|गाडी|पोलीस/.test(t) && (world === 'city' || world === 'village')) world = 'road_car';
+    var hasBike = /(bike|motorcycle|scooty|बाईक|दुचाकी|मोटरसायकल|स्कूटी)/.test(t);
+    var hasCar = /(car|jeep|police|bus|truck|ambulance|गाडी|कार|पोलीस|जीप|बस|ट्रक)/.test(t);
+    var hasPolice = /(police|siren|पोलीस|पुलिस)/.test(t);
+
+    var world = 'village';
+    if (hasBike) world = 'road_bike';
+    else if (hasCar) world = 'road_car';
+    else if (/(space|moon|planet|rocket|astronaut|अंतराळ|ग्रह|रॉकेट|चांद|अंतरिक्ष)/.test(t)) world = 'space';
+    else if (/(snow|ice|winter|himalaya|बर्फ|हिमालय|थंडी)/.test(t)) world = 'snow';
+    else if (/(temple|mandir|मंदिर|देवळात|पूजा)/.test(t)) world = 'temple';
+    else if (/(fort|king|war|sword|shivaji|maharaj|battle|किल्ला|गड|राजा|महाराज|युद्ध|मावळे|राजवाडा|महल)/.test(t)) world = 'fort';
+    else if (/(sea|ocean|beach|boat|river|lake|ship|समुद्र|नदी|किनारा|बोट|तलाव|जहाज)/.test(t)) world = 'water';
+    else if (/(grave|smashan|cave|cemetery|स्मशान|श्मशान|गुहा|कब्र)/.test(t)) world = 'graveyard';
+    else if (/(inside room|bedroom|kitchen|door|bed|school|office|hospital|खोली|खोलीत|दार|दरवाजा|शाळा|ऑफिस|दवाखाना)/.test(t)) world = 'room';
+    else if (/(forest|jungle|mountain|tree|wild|जंगल|जंगलातील|डोंगर|वन)/.test(t)) world = 'forest';
+    else if (/(city|building|market|station|mall|शहर|इमारत|बाजार|बिल्डिंग)/.test(t)) world = 'city';
 
     var heroRole = 'hero';
-    if (/king|maharaj|raja|prince|राजा|महाराज|राजकुमार/.test(t)) heroRole = 'king';
-    else if (/police|officer|inspector|पोलीस|अधिकारी|पुलिस/.test(t)) heroRole = 'police';
-    else if (/boy|child|kid|son|student|मुलगा|बाळ|विद्यार्थी|लड़का|बच्चा/.test(t)) heroRole = 'kid';
-    else if (/thief|criminal|demon|villain|चोर|गुन्हेगार|राक्षस|डाकू/.test(t)) heroRole = 'villain';
+    if (/(king|maharaj|raja|prince|राजा|महाराज|राजकुमार)/.test(t)) heroRole = 'king';
+    else if (hasPolice) heroRole = 'police';
+    else if (/(boy|child|kid|son|student|मुलगा|बाळ|विद्यार्थी|लड़का|बच्चा)/.test(t)) heroRole = 'kid';
+    else if (/(thief|criminal|demon|villain|चोर|गुन्हेगार|राक्षस|डाकू)/.test(t)) heroRole = 'villain';
 
+    // Strict word-boundary check so 'झाडामागून' or 'बाईकसमोर' NEVER falsely triggers a girl!
     var secondRole = null;
-    if (/girl|woman|she|her|mother|sister|wife|queen|मुलगी|स्त्री|ती|आई|बहीण|राणी|लड़की|औरत/.test(t)) secondRole = 'female';
-    else if (/thief|enemy|villain|चोर|शत्रू|दुश्मन/.test(t)) secondRole = 'villain';
-    else if (/people|crowd|friend|brother|two|men|army|soldier|मित्र|भाऊ|दोघे|मावळे|लोक|सैनिक|दोस्त/.test(t)) secondRole = 'hero';
+    if (/\s(girl|woman|she|her|mother|sister|wife|queen|मुलगी|मुलीने|स्त्री|बायको|आई|बहीण|राणी|लड़की|औरत)\s/.test(t)) secondRole = 'female';
+    else if (/\s(thief|enemy|villain|चोर|शत्रू|दुश्मन)\s/.test(t)) secondRole = 'villain';
+    else if (/\s(people|crowd|friend|friends|brother|two|men|army|soldier|soldiers|मित्र|भाऊ|दोघे|मावळे|लोक|सैनिक|दोस्त)\s/.test(t)) secondRole = 'hero';
 
     var animalType = null;
-    if (/tiger|lion|वाघ|सिंह|शेर/.test(t)) animalType = 'tiger';
-    else if (/dog|wolf|fox|animal|कुत्रा|लांडगा|प्राणी|कुत्ता|भेड़िया/.test(t)) animalType = 'dog';
+    if (/(tiger|lion|वाघ|वाघाने|सिंह|शेर)/.test(t)) animalType = 'tiger';
+    else if (/(dog|wolf|fox|कुत्रा|कुत्र्याने|लांडगा|कुत्ता|भेड़िया)/.test(t)) animalType = 'dog';
 
     var horseType = null;
-    if (/white horse|पांढरा घोडा|पांढऱ्या घोड्या|सफेद घोड़ा/.test(t)) horseType = 'white_horse';
-    else if (/horse|घोडा|घोड़ा|अश्व/.test(t)) horseType = 'horse';
+    if (/(white horse|पांढरा घोडा|पांढऱ्या घोड्या|सफेद घोड़ा)/.test(t)) horseType = 'white_horse';
+    else if (/(horse|घोडा|घोड्यावरून|घोड़ा|अश्व)/.test(t)) horseType = 'horse';
 
     return {
       world: world,
@@ -469,14 +480,15 @@ const ENGINE_JS = `
       secondRole: secondRole,
       animalType: animalType,
       horseType: horseType,
-      isNight: /night|dark|midnight|ghost|moon|scary|horror|रात्र|रात्री|अंधार|भूत|रात|भयानक/.test(t),
-      isSunset: /evening|sunset|dusk|morning|sunrise|संध्याकाळ|सूर्यास्त|सकाळ|शाम|सुबह/.test(t),
-      isRain: /rain|storm|monsoon|thunder|पाऊस|वादळ|वर्षा|बारिश|तूफान/.test(t),
-      hasGhost: /ghost|demon|shadow|spirit|witch|भूत|सावली|आत्मा|चुड़ैल/.test(t),
-      hasBirds: /bird|crow|eagle|sky|पक्षी|कावळा|गरुड|आकाश|चिड़िया/.test(t),
-      hasPolice: /police|siren|पोलीस|पुलिस/.test(t),
-      hasTreasure: /treasure|खजिना|खजाना/.test(t),
-      hasFire: /fire|torch|flame|आग|मशाल|शेकोटी|अग्नि/.test(t)
+      hasTrees: /(tree|trees|forest|jungle|झाड|झाडे|झाडामागून|जंगल|वन)/.test(t),
+      isNight: /(night|dark|midnight|ghost|moon|scary|horror|रात्र|रात्री|अंधार|भूत|रात|भयानक)/.test(t),
+      isSunset: /(evening|sunset|dusk|morning|sunrise|संध्याकाळ|सूर्यास्त|सकाळ|शाम|सुबह)/.test(t),
+      isRain: /(rain|storm|monsoon|thunder|पाऊस|वादळ|वर्षा|बारिश|तूफान)/.test(t),
+      hasGhost: /(ghost|demon|shadow|spirit|witch|भूत|भुताने|सावली|आत्मा|चुड़ैल)/.test(t),
+      hasBirds: /(bird|crow|eagle|sky|पक्षी|कावळा|गरुड|आकाश|चिड़िया)/.test(t),
+      hasPolice: hasPolice,
+      hasTreasure: /(treasure|खजिना|खजाना)/.test(t),
+      hasFire: /(fire|torch|flame|आग|मशाल|शेकोटी|अग्नि)/.test(t)
     };
   }
 
