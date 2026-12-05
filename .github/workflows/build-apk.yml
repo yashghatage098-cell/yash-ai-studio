@@ -29,21 +29,10 @@ jobs:
       - name: Generate Android Folder
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Fix Gradle & Kotlin Repositories
+      - name: Fix Gradle & Kotlin 2.2.0 Version Mismatch
         run: |
           sed -i '/foojay-resolver-convention/d' node_modules/@react-native/gradle-plugin/settings.gradle.kts android/settings.gradle 2>/dev/null || true
-          python3 - << 'PY'
-          import os
-          for p in [
-              "node_modules/@react-native/gradle-plugin/settings.gradle.kts",
-              "android/settings.gradle"
-          ]:
-              if os.path.exists(p):
-                  s = open(p).read()
-                  if "mavenCentral()" not in s:
-                      s = s.replace("gradlePluginPortal()", "gradlePluginPortal()\n        mavenCentral()\n        google()")
-                      open(p, "w").write(s)
-          PY
+          find node_modules/@react-native/gradle-plugin android -type f \( -name "*.kts" -o -name "*.gradle" -o -name "*.toml" \) -exec sed -i 's/2\.2\.0/2.0.21/g' {} + 2>/dev/null || true
 
       - name: Build Release APK
         working-directory: android
